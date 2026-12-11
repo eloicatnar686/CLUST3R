@@ -12,7 +12,9 @@ const Sfx = (() => {
   let engine = null, gun = null, stat = null, wind = null, drone = null;
   // Jerarquía de la mezcla: 1) dron, 2) motor y velocidad, 3) efectos. Las alarmas van aparte para oírse siempre.
   let droneBus = null, engBus = null, fxBus = null, alertBus = null;
-  const BUS = { drone: 1.45, eng: 0.9, fx: 0.62, alert: 2.4 };
+  const BUS = { drone: 2.0, eng: 0.85, fx: 0.5, alert: 2.4 };
+  let spd = 0;                                  // última velocidad (0–1) para que el dron también la siga
+  let tv = null;
   let dipD = null, dipE = null, lastDip = 0;
   // Las alarmas salen por su propio limitador (no pasan por el compresor que satura el dron)
   // y, al sonar, apartan un instante el dron y el motor para que se entiendan
@@ -76,6 +78,31 @@ const Sfx = (() => {
     const lim = ctx.createDynamicsCompressor();
     lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.12;
     master.connect(glue).connect(lim).connect(ctx.destination);
+    // Tele antigua (1ª persona): altavoz pequeño, saturado, con zumbido de red, siseo y crepitar.
+    // El master va seco al compresor; la mezcla "tele" se cruza con setTV()
+    {
+      master.disconnect(); const dry = ctx.createGain(); dry.gain.value = 1; master.connect(dry).connect(glue);
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 320; hp.Q.value = 0.9;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3800; lp.Q.value = 1.4;
+      const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1500; pk.Q.value = 1.2; pk.gain.value = 6;
+      const wet = ctx.createGain(); wet.gain.value = 0;
+      master.connect(hp).connect(pk).connect(lp).connect(shaper(2.2)).connect(wet).connect(glue);
+      // Temblor de volumen (cinta/tubos)
+      const wob = ctx.createOscillator(); wob.frequency.value = 5.5; const wobG = ctx.createGain(); wobG.gain.value = 0;
+      wob.connect(wobG).connect(wet.gain); wob.start();
+      // Zumbido de red y siseo del tubo
+      const hum = ctx.createOscillator(); hum.type = 'sawtooth'; hum.frequency.value = 50;
+      const humLp = ctx.createBiquadFilter(); humLp.type = 'lowpass'; humLp.frequency.value = 420;
+      const humG = ctx.createGain(); humG.gain.value = 0; hum.connect(humLp).connect(humG).connect(glue); hum.start();
+      const hiss = noiseSrc(), hissF = ctx.createBiquadFilter(); hissF.type = 'bandpass'; hissF.frequency.value = 3200; hissF.Q.value = 0.6;
+      const hissG = ctx.createGain(); hissG.gain.value = 0; hiss.connect(hissF).connect(hissG).connect(glue); hiss.start();
+      // Crepitar: ruido cortado por una onda cuadrada irregular
+      const cr = noiseSrc(), crF = ctx.createBiquadFilter(); crF.type = 'highpass'; crF.frequency.value = 2500;
+      const crAm = ctx.createGain(); crAm.gain.value = 0; const crL = ctx.createOscillator(); crL.type = 'square'; crL.frequency.value = 13;
+      const crLg = ctx.createGain(); crLg.gain.value = 0; crL.connect(crLg).connect(crAm.gain); crL.start();
+      cr.connect(crF).connect(crAm).connect(glue); cr.start();
+      tv = { dry, wet, wobG, humG, hissG, crLg, crL, k: -1 };
+    }
     const mk = (v) => { const g = ctx.createGain(); g.gain.value = v; g.connect(master); return g; };
     fxBus = mk(BUS.fx);
     dipD = mk(1); dipE = mk(1);
@@ -319,10 +346,11 @@ const Sfx = (() => {
   function setWind(v, alt = 999) {
     if (!ctx) return;
     const on = ok() ? v : 0, u = userLoop(wind, 'viento', engBus), t = now(), W = wind;
+    spd = v;
     W.g.gain.setTargetAtTime(on * (u ? 0.06 : 0.16), t, 0.1);
     W.bp.frequency.setTargetAtTime(900 + v * 1500, t, 0.1);
     const e = on * on;
-    W.rg.gain.setTargetAtTime(0.02 * on + 0.16 * e, t, 0.12);
+    W.rg.gain.setTargetAtTime(0.03 * on + 0.24 * e, t, 0.12);
     W.rbp.frequency.setTargetAtTime(2800 + 4200 * v, t, 0.15);
     W.l1.frequency.setTargetAtTime(5 + 15 * v, t, 0.3); W.l2.frequency.setTargetAtTime(8 + 19 * v, t, 0.3);
     W.bam.gain.setTargetAtTime(0.35 * e, t, 0.15); W.blg.gain.setTargetAtTime(0.3 * e, t, 0.15);
@@ -345,19 +373,29 @@ const Sfx = (() => {
     const t = now(), on = ok() && k >= 0, c = clampN(k, 0, 1), u = userLoop(drone, 'dron', droneBus);
     const e = c * c, tc = 0.12;
     drone.g.gain.setTargetAtTime(on ? (u ? 0.35 : 1) * (0.32 + 0.5 * c + 0.45 * e) : 0, t, 0.15);
-    const pr = on ? c : 0;                                     // cuanto más cerca, más manda el dron
-    fxBus.gain.setTargetAtTime(BUS.fx * (1 - 0.4 * pr), t, 0.25); engBus.gain.setTargetAtTime(BUS.eng * (1 - 0.22 * pr), t, 0.25);
+    const pr = on ? 0.35 + 0.65 * c : 0;                       // con el dron sonando, el resto se aparta; más cuanto más cerca
+    fxBus.gain.setTargetAtTime(BUS.fx * (1 - 0.45 * pr), t, 0.25); engBus.gain.setTargetAtTime(BUS.eng * (1 - 0.15 * pr), t, 0.25);
     // La base gana fuerza y sube un poco; el silbido sube de 280 Hz a ~2,6 kHz
-    const base = 40 + 18 * e, wf = 700 * Math.pow(4.6, c);
+    const sv = 0.82 + 0.4 * spd;                               // más rápido = más agudo y más aire
+    const base = (40 + 18 * e) * (0.9 + 0.2 * spd), wf = 700 * Math.pow(4.6, c) * sv;
     drone.b1.frequency.setTargetAtTime(base, t, tc); drone.b2.frequency.setTargetAtTime(base * 1.015, t, tc);
     drone.sub.frequency.setTargetAtTime(base * 0.75, t, tc);
     drone.lowLp.frequency.setTargetAtTime(180 + 260 * c, t, tc);
     drone.w1.frequency.setTargetAtTime(wf, t, tc); drone.w2.frequency.setTargetAtTime(wf * 1.5, t, tc);
     drone.wBp.frequency.setTargetAtTime(wf * 1.2, t, tc);
     drone.wg.gain.setTargetAtTime(0.09 + 0.18 * c + 0.1 * e, t, tc);
-    drone.ab.frequency.setTargetAtTime(1200 + 3200 * c, t, tc); drone.ag.gain.setTargetAtTime(0.1 + 0.28 * e, t, tc);
+    drone.ab.frequency.setTargetAtTime(1200 + 3200 * c, t, tc); drone.ag.gain.setTargetAtTime(0.1 + 0.28 * e + 0.18 * spd, t, tc);
     drone.lfo.frequency.setTargetAtTime(3 + 14 * c, t, tc);
     if (u) { u.uG.gain.setTargetAtTime(on ? 0.3 + 1.1 * c : 0, t, 0.15); u.uSrc.playbackRate.setTargetAtTime(0.8 + 1.2 * c, t, 0.2); }
+  }
+  // k: 0 = sonido limpio, 1 = como por el altavoz de una tele antigua
+  function setTV(k = 0) {
+    if (!ctx || !tv || k === tv.k) return;
+    tv.k = k; const t = now(), on = ok() ? k : 0;
+    tv.dry.gain.setTargetAtTime(1 - 0.7 * on, t, 0.12); tv.wet.gain.setTargetAtTime(1.6 * on, t, 0.12);
+    tv.wobG.gain.setTargetAtTime(0.12 * on, t, 0.12);
+    tv.humG.gain.setTargetAtTime(0.012 * on, t, 0.2); tv.hissG.gain.setTargetAtTime(0.018 * on, t, 0.2);
+    tv.crLg.gain.setTargetAtTime(0.02 * on, t, 0.2); tv.crL.frequency.setTargetAtTime(9 + Math.random() * 9, t, 0.5);
   }
   function setStatic(v) {
     if (!ctx) return;
@@ -980,7 +1018,7 @@ const Sfx = (() => {
     return muted;
   }
 
-  return { init, setEngine, setDrone, lockOn, samLaunch, fighterAlert, ftrWarn, gunsAlert, flakWarn, detected, bulletSnap, passBy, nukeCount, klaxon, impactApproach, shipBoom, nukeCharge, nukeChargeStop, setWind, setGun, setStatic, beep, explosion, hit, shield, flare, launchFar, splash, ui, tick, select, confirm, error,
+  return { init, setEngine, setDrone, setTV, lockOn, samLaunch, fighterAlert, ftrWarn, gunsAlert, flakWarn, detected, bulletSnap, passBy, nukeCount, klaxon, impactApproach, shipBoom, nukeCharge, nukeChargeStop, setWind, setGun, setStatic, beep, explosion, hit, shield, flare, launchFar, splash, ui, tick, select, confirm, error,
     open, toggle, glitch, drop, radio, siren, jet, rumble, thunder, nuke, lockTone, warn, toggleMute, ignition, press, clunk, split, boot, armed, armTone,
     caution, mfd, data, statTick, seeker, altWarn, fuelWarn, hpWarn, glitchChirp, handoff, boostOn, ability, abilityEnd,
     coin, buy, stamp, servo, tacStart, tacRelease, timeResume, whoosh, camSwitch, whistle, jetSpool, afterburner, scramjet, tvLock, warp, spool, spoolWhine,

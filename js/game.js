@@ -3441,9 +3441,8 @@ function updatePlayer(dt, rdt = dt) {
   P.locked = !!target && !target.dead && off < 0.2 && dist < 3500;
   // Fijado terminal: muy cerca y apuntando al blanco
   const hard = P.locked && dist < HARD_LOCK && state === 'play';
-  if (hard && !P.hardLock) { Sfx.lockOn(); lockT = 0.25; }
+  if (hard && !P.hardLock) lockT = 0.25;
   P.hardLock = hard;
-  if (P.locked && !wasLocked) { Sfx.lockTone(); setTimeout(() => Sfx.lockTone(), 90); }
   const idle = Math.abs(P.kx) < 0.1 && Math.abs(P.ky) < 0.1 && Math.abs(P.pendYaw) < 0.003 && Math.abs(P.pendPitch) < 0.003;
   if (P.locked && idle) {
     const ty = Math.atan2(-_a.x, -_a.z), tpch = Math.atan2(_a.y, Math.hypot(_a.x, _a.z));
@@ -3650,7 +3649,7 @@ function updateDefenses(dt) {
     }
   }
   if (active) {
-    if (anyDet !== wasDetected) { msg(anyDet ? 'RADAR ENEMIGO: DETECTADO' : 'FUERA DEL RADAR ENEMIGO', anyDet ? COL.R : COL.G, 2); if (state === 'play') Sfx.detected(anyDet); }
+    if (anyDet !== wasDetected) { msg(anyDet ? 'RADAR ENEMIGO: DETECTADO' : 'FUERA DEL RADAR ENEMIGO', anyDet ? COL.R : COL.G, 2); }
     wasDetected = anyDet;
     P.detected = anyDet;
     P.overhead = over;
@@ -3668,7 +3667,7 @@ function launchSam(s) {
   interceptors.push({ mesh, pos, prev: pos.clone(), dir, vel: new V3(), speed: 40, age: 0, target: 'P', alive: true, smokeT: 0,
     maxSpeed: LV.samCfg.speed, turn: LV.samCfg.turn });
   for (let i = 0; i < 12; i++) smoke.spawn(pos, randDir().multiplyScalar(rand(4, 14)).add(_e2.set(0, 4, 0)), rand(2, 3.5), 3, 9, 0xe0e0e0, 0x8a8a8a, 1, -1);
-  Sfx.launchFar(s.dist, panOf(pos)); Sfx.samLaunch();
+  Sfx.launchFar(s.dist, panOf(pos));
   msg('¡LANZAMIENTO SAM DETECTADO!', COL.R, 2.2);
 }
 
@@ -3823,7 +3822,7 @@ function updateFighters(dt) {
       s.launchCool = rand(7, 10);
       const fwd = new V3(Math.sin(s.heading), 0.28, Math.cos(s.heading));
       spawnFighter(s.group.localToWorld(new V3(-s.B * 0.15, s.deckY + 3, s.L * 0.2)), fwd, 110, 'climb');
-      msg('¡CAZA DESPEGANDO DEL PORTAAVIONES!', COL.R, 2.2); Sfx.fighterAlert();
+      msg('¡CAZA DESPEGANDO DEL PORTAAVIONES!', COL.R, 2.2);
     }
   }
   for (const f of fighters) {
@@ -3836,7 +3835,7 @@ function updateFighters(dt) {
     if (f.mode === 'climb') { des.y = 0.35; des.normalize(); if (f.t > 3) f.mode = 'patrol'; }
     else {
       const canSee = playing && !P.cloaked && !P.submerged && !(f.jam > 0) && (P.detected || d < 2500);
-      if (f.mode === 'patrol' && canSee && d < 7000) { f.mode = 'attack'; if (d < 4000) { msg('¡CAZA ENEMIGO ATACANDO!', COL.R, 2); Sfx.fighterAlert(); } }
+      if (f.mode === 'patrol' && canSee && d < 7000) { f.mode = 'attack'; if (d < 4000) msg('¡CAZA ENEMIGO ATACANDO!', COL.R, 2); }
       if (f.mode !== 'patrol' && !canSee) f.mode = 'patrol';
       if (f.mode === 'patrol') {
         f.orbitA += dt * 0.12;
@@ -3847,7 +3846,7 @@ function updateFighters(dt) {
         des.copy(P.pos).addScaledVector(P.vel, d / (BULLET_SPEED + 150)).sub(f.pos).normalize();
         const off = f.dir.angleTo(toP);
         f.cool -= dt;
-        if (d < 1150 && d > 90 && off < 0.14 && f.cool <= 0) { f.burst = rand(0.5, 0.9); f.cool = rand(1.6, 2.4); if (playing) Sfx.gunsAlert(); }
+        if (d < 1150 && d > 90 && off < 0.14 && f.cool <= 0) { f.burst = rand(0.5, 0.9); f.cool = rand(1.6, 2.4); }
         if (d < 140 || (off > 1.6 && d < 600)) { f.mode = 'extend'; f.ext = rand(2.5, 3.5); f.burst = 0; }
       } else if (f.mode === 'extend') {
         des.y = Math.max(des.y, 0.05); des.normalize();
@@ -4768,32 +4767,19 @@ function updateAudio(dt) {
   if (flying) {
     if (!settings.third && target) {                      // buscador: pitido cada vez más rápido al acercarte
       const d = P.pos.distanceTo(targetAimPoint(_e1));
-      if (d < 5000 && !P.hardLock) { seekT -= dt; if (seekT <= 0) { const r = 1 - d / 5000; Sfx.seeker(r); seekT = lerp(0.9, 0.07, r * r); } }
+      // (sin pitido del buscador: la cercanía la cuenta el dron)
     }
-    if (P.pos.y < 12) { altT -= dt; if (altT <= 0) { Sfx.altWarn(); altT = 1.2; } } else altT = 0;
-    if (P.fuel > 0 && P.fuel < 8) { fuelT -= dt; if (fuelT <= 0) { Sfx.fuelWarn(); fuelT = 1.6; } }
-    if (P.hp < 35) { hpT -= dt; if (hpT <= 0) { Sfx.hpWarn(); hpT = 1.1; } }
-    if (!settings.third) { chatT -= dt; if (chatT <= 0) { Sfx.data(3 + ((Math.random() * 4) | 0)); chatT = rand(1.5, 4.5); } }
     if (P.boost && !wasBoost && !settings.third) Sfx.boostOn();
-    if (!settings.third) { pingT -= dt; if (pingT <= 0) { Sfx.radarPing(); pingT = 2.4; } }     // barrido del radar
     if (target !== lastTgt) { if (lastTgt && target) Sfx.iff(); lastTgt = target; }         // cambio de blanco
   }
   wasBoost = flying && P.boost;
   snapT -= dt;
-  if (flying && P.hardLock) { lockT -= dt; if (lockT <= 0) { Sfx.lockTone(); lockT = 0.11; } }
-  // Caza cerca (barrido de su radar de tiro) y fuego antiaéreo
-  if (flying) {
-    let fd = Infinity;
-    for (const f of fighters) if (f.alive && f.mode === 'attack') fd = Math.min(fd, f.pos.distanceTo(P.pos));
-    if (fd < 2000) { ftrT -= dt; if (ftrT <= 0) { const r = 1 - fd / 2000; Sfx.ftrWarn(r); ftrT = lerp(1.1, 0.3, r); } } else ftrT = 0;
-    if (P.underFire > 0) { flakT -= dt; if (flakT <= 0) { Sfx.flakWarn(); flakT = 1.4; } } else flakT = 0;
-  }
   // Alarma de misil entrante
   let dmin = Infinity;
   if (flying) for (const m of interceptors) if (m.alive && m.target === 'P') dmin = Math.min(dmin, m.pos.distanceTo(P.pos));
   if (dmin < Infinity) {
     warnT -= dt;
-    if (warnT <= 0) { Sfx.warn(); warnT = clamp(dmin / 2600, 0.09, 0.7); }
+    if (warnT <= 0) warnT = clamp(dmin / 2600, 0.09, 0.7);
   }
   // Post-proceso: ruido y destellos
   let pn = noise;
@@ -4842,6 +4828,7 @@ function updateAudio(dt) {
   U.uImp.value = im;
   // Señal analógica en 1ª persona: base constante + sucesos aleatorios (saltos de color, desgarros, pérdida de color)
   const fp = (state === 'play' || state === 'paused') && !settings.third && !TACX.cine && P.alive;
+  Sfx.setTV(fp && state === 'play' ? 1 : 0);
   U.uAnalog.value = lerp(U.uAnalog.value, fp ? 0.55 + 0.45 * clamp(nukeHold / NUKE_HOLD, 0, 1) : 0, k);
   if (fp && state === 'play') {
     ana.t -= dt;
@@ -5980,7 +5967,7 @@ function cycleTarget() {
   const alive = ships.filter((s) => !s.dead);
   if (!alive.length) return;
   target = alive[(alive.indexOf(target) + 1) % alive.length]; targetHold = 6;
-  Sfx.lockTone();
+  Sfx.tick();
   msg(`BLANCO: ${target.name}${target.obj ? '' : ' (ESCOLTA)'}`, COL.A, 1.5);
 }
 function toggleSetting(code) {

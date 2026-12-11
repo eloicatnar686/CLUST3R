@@ -17,9 +17,10 @@ antibuque contra flotas con defensas antiaéreas, cazas, portaaviones y batería
 - HUD de 1ª persona ordenado: cuenta atrás, habilidad y mensajes en una pila bajo la retícula, con fondo y fundido; las ayudas ya no tapan el radar.
 - Mezcla con jerarquía: el dron manda, luego el motor y la velocidad, luego los efectos (que bajan al acercarte al blanco). Las alarmas van en su propio bus.
 - Sensación de velocidad: aire desgarrado con golpeteo, silbido aerodinámico, el mar rugiendo en vuelo rasante y pasadas junto a crestas de ola y buques.
-- Alarmas al estilo del RWR del F/A-18 y el F-14 (ondas cuadradas por altavoz de cabina): trino de dos tonos para misiles y lanzamientos SAM, "deedle" de nueva amenaza aérea, pulsos de radar de tiro, ráfaga de cañón, antiaéreo, radar de búsqueda, precaución maestra y tono continuo de fijado. Salen por su propia salida y apartan el dron un instante para oírse siempre.
+- Sin alarmas en vuelo salvo las de la nuclear (armado con E y ataque de apoyo): la cercanía al blanco y el peligro los cuenta el dron, que es el sonido principal y además sube de tono y de aire con la velocidad.
+- Primera persona con sonido de tele antigua: todo pasa por un altavoz pequeño y saturado, con temblor de volumen, zumbido de red, siseo y crepitar.
 - Nuclear con más tensión: aviso maestro, pitidos cada vez más seguidos, cuenta atrás por segundos y latido. En pantalla, un anillo de 5 sectores alrededor de la mira se completa.
-- Fijado terminal: a menos de 1,5 km el blanco se marca en rojo con una mirilla giratoria y "◆ FIJADO", con trino de adquisición y tono continuo.
+- Fijado terminal: a menos de 1,5 km el blanco se marca en rojo con una mirilla giratoria y "◆ FIJADO", sin pitidos.
 - Nuevos controles: **X** tonel evasivo (desplazamiento lateral, los CIWS y cazas fallan más y cada interceptor cercano tiene un 60 % de perderte; recarga 6 s) y **Z** (mantener) freno aerodinámico (62 % de velocidad, giros un 45 % más cerrados).
 - Recompensas: +5 ₵ cada 4 s de vuelo rasante (menos de 15 m), +20 ₵ por interceptor evadido y +15 ₵ por cada uno que despistas con el tonel.
 - 5 misiones nuevas al final de la campaña (21–25): ESTRECHO, CAZA AL ECM, NOCHE DE LOBOS, RELÁMPAGO y JUICIO FINAL.
