@@ -11,6 +11,10 @@ antibuque contra flotas con defensas antiaéreas, cazas, portaaviones y batería
 - Despegue desde la base al empezar cada misión (no al reintentar). La cabina del botón de lanzamiento ya no queda tapada. Más pitidos de sistemas.
 - Rework de todo el sonido: motor de cohete más potente, pasada de caza sintetizada como un avión real, dron de aproximación que sube de tono y soporte para tus propios archivos de sonido (`sonidos/`).
 - Cinemática de impacto contra buques con *impact frames*, explosión mucho más realista y grave, y fuego y humo del misil nuevos.
+- Ojiva nuclear: se detona manteniendo E 5 s, con riser de carga, alarma y cuenta atrás. Al soltar se aborta.
+- Primera persona con señal analógica: temblor de cinta, banda de tracking, croma corrido, deriva y saltos de color, pérdida de color, desgarros y dropouts.
+- Cámara POV más viva: se adelanta hacia donde giras, exagera el alabeo con algo de inercia, deriva como un cardán, vibra con el empuje y cierra un poco el FOV en los tirones de G.
+- HUD de 1ª persona ordenado: cuenta atrás, habilidad y mensajes en una pila bajo la retícula, con fondo y fundido; las ayudas ya no tapan el radar.
 
 ## Estructura
 - `index.html` — página, menús (arranque, menú con hangar 3D, rearme, pausa, resultados) y estilos.
@@ -39,7 +43,7 @@ eliges el siguiente tipo de misil (1–5), el perfil de ataque (H) y lo lanzas (
 | ESPECTRO | Sigilo | CAMUFLAJE: 4 s invisible al radar; los SAM se desenganchan |
 | MARTILLO | Pesado, doble daño | ESCUDO: 3 s absorbiendo todo el daño |
 | AGUJA | Precisión, triple daño en el puente | TIEMPO BALA: 4 s con el mundo al 30 % |
-| ATÓMICO | Nuclear (unidades limitadas, desde la misión 4) | DETONAR: arrasa todo en 900 m al impactar o al pulsar E |
+| ATÓMICO | Nuclear (unidades limitadas, desde la misión 4) | DETONAR: arrasa todo en 900 m al impactar o si **mantienes E 5 s** (cuenta atrás, alarma y riser de carga; al soltar se aborta) |
 
 ## Apoyo aéreo (teclas 1, 2 y 3 en vuelo)
 - **Precisión:** dos cazas aliados lanzan bombas guiadas contra los CIWS del blanco y le quitan 1 de vida.

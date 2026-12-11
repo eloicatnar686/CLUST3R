@@ -734,6 +734,59 @@ const Sfx = (() => {
     sk.connect(sf).connect(sg).connect(bus); sk.start(t); sk.stop(end + 0.05); src.push(sk);
     riserN = { out, src };
   }
+  // ---- Armado de la ojiva nuclear (mantener E): riser grave y amenazador que se corta en seco al soltar ----
+  let nukeN = null;
+  function nukeChargeStop(fade = 0.1) {
+    if (!nukeN || !ctx) return;
+    const t = now(), g = nukeN.out.gain;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + fade);
+    for (const n of nukeN.src) try { n.stop(t + fade + 0.03); } catch (e) {}
+    nukeN = null; duck(1, 0.25);
+  }
+  function nukeCharge(dur = 5) {
+    if (!ok()) return;
+    nukeChargeStop(0.01);
+    const t = now(), end = t + dur, bus = cineBus(), src = [];
+    duck(0.35, dur * 0.7);
+    const out = ctx.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.5, t + 0.4);
+    out.gain.exponentialRampToValueAtTime(1.5, end - 0.12); out.gain.linearRampToValueAtTime(0.0001, end - 0.01);   // vacío antes del destello
+    const sat = shaper(2.5); out.connect(sat).connect(bus);
+    const osc = (ty, f0, f1, v, dest, curve) => {
+      const o = ctx.createOscillator(); o.type = ty; o.frequency.setValueAtTime(f0, t);
+      if (curve) o.frequency.exponentialRampToValueAtTime(f1, end); else o.frequency.linearRampToValueAtTime(f1, end);
+      const g = ctx.createGain(); g.gain.value = v; o.connect(g).connect(dest); o.start(t); o.stop(end + 0.05); src.push(o); return g;
+    };
+    // Cuerpo grave: sub que sube y sierras desafinadas tras un filtro que se abre
+    osc('sine', 28, 70, 0.9, out, true); osc('sine', 56, 140, 0.25, out, true);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 7; lp.frequency.setValueAtTime(140, t); lp.frequency.exponentialRampToValueAtTime(5000, end); lp.connect(out);
+    for (const d of [0, 0.7, -0.6]) osc('sawtooth', 55 + d, 330 + d * 4, 0.16, lp, true);
+    // Trémolo que acelera (pulso de la carga)
+    const am = ctx.createGain(); am.gain.value = 0.6; lp.disconnect(); lp.connect(am).connect(out);
+    const lfo = ctx.createOscillator(); lfo.frequency.setValueAtTime(2, t); lfo.frequency.exponentialRampToValueAtTime(28, end);
+    const lg = ctx.createGain(); lg.gain.value = 0.4; lfo.connect(lg).connect(am.gain); lfo.start(t); lfo.stop(end + 0.05); src.push(lfo);
+    // Silbido de condensadores cargando y aire que sube
+    osc('sine', 380, 6200, 0.05, out, true);
+    const n = noiseSrc(), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2.5;
+    bp.frequency.setValueAtTime(250, t); bp.frequency.exponentialRampToValueAtTime(7000, end);
+    const ng = ctx.createGain(); ng.gain.setValueAtTime(0.15, t); ng.gain.linearRampToValueAtTime(0.7, end); n.connect(bp).connect(ng).connect(out); n.start(t); n.stop(end + 0.05); src.push(n);
+    // Alarma de dos tonos y contador Geiger que se aceleran
+    for (let tt = 0, i = 0; tt < dur - 0.15; i++) {
+      const k = tt / dur, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square';
+      o.frequency.value = i % 2 ? 880 : 660; g.gain.setValueAtTime(0.0001, t + tt); g.gain.linearRampToValueAtTime(0.05 + 0.05 * k, t + tt + 0.01);
+      const len = lerpN(0.32, 0.06, k); g.gain.setValueAtTime(0.05 + 0.05 * k, t + tt + len * 0.8); g.gain.linearRampToValueAtTime(0.0001, t + tt + len);
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 4000;
+      o.connect(f).connect(g).connect(bus); o.start(t + tt); o.stop(t + tt + len + 0.02); src.push(o);
+      tt += len * 1.05;
+    }
+    for (let tt = 0.05; tt < dur - 0.1;) {
+      const k = tt / dur, b = ctx.createBufferSource(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+      b.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = 3000; g.gain.value = rnd(0.15, 0.35);
+      b.connect(f).connect(g).connect(bus); b.start(t + tt, rnd(0, 1), 0.004); src.push(b);
+      tt += rnd(0.3, 1.2) * lerpN(0.25, 0.015, Math.sqrt(k));
+    }
+    nukeN = { out, src };
+  }
+  const lerpN = (a, b, k) => a + (b - a) * k;
   function spool(k) { tone('square', 900 + k * k * 4600, 0, 0.09 + k * 0.11, 0.03 + (1 - k) * 0.03, { atk: 0.002, lp: 9000 }); }
   function spoolWhine(dur) { riser(dur); }
 
@@ -827,7 +880,7 @@ const Sfx = (() => {
     return muted;
   }
 
-  return { init, setEngine, setDrone, impactApproach, shipBoom, setWind, setGun, setStatic, beep, explosion, hit, shield, flare, launchFar, splash, ui, tick, select, confirm, error,
+  return { init, setEngine, setDrone, impactApproach, shipBoom, nukeCharge, nukeChargeStop, setWind, setGun, setStatic, beep, explosion, hit, shield, flare, launchFar, splash, ui, tick, select, confirm, error,
     open, toggle, glitch, drop, radio, siren, jet, rumble, thunder, nuke, lockTone, warn, toggleMute, ignition, press, clunk, split, boot, armed, armTone,
     caution, mfd, data, statTick, seeker, altWarn, fuelWarn, hpWarn, glitchChirp, handoff, boostOn, ability, abilityEnd,
     coin, buy, stamp, servo, tacStart, tacRelease, timeResume, whoosh, camSwitch, whistle, jetSpool, afterburner, scramjet, tvLock, warp, spool, spoolWhine,

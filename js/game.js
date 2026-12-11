@@ -59,7 +59,7 @@ const MISSILES = [
     ab: { name: 'TIEMPO BALA', desc: '4 s de cámara lenta: el mundo va al 30 % y tú sigues girando a tope. Triple daño en el puente.', dur: 4, charges: 2, cd: 4 },
     look: { body: 0xc9ced3, nose: 0x2a6fd0, fin: 0x5a6068, r: 0.28, len: 6.6, seg: 8, fins: 0.75, canards: true } },
   { id: 'atomico', name: 'ATÓMICO', role: 'Nuclear', hp: 120, speed: 205, boost: 290, turn: 0.72, flares: 3, fuel: 55, dmg: 99, crit: 0, nuke: true,
-    ab: { name: 'DETONAR', desc: `Cabeza nuclear táctica: detona al impactar o cuando pulses E. Arrasa todo en ${NUKE_KILL} m. Unidades limitadas.`, dur: 0.1, charges: 1, cd: 0 },
+    ab: { name: 'DETONAR', desc: `Cabeza nuclear táctica: detona al impactar o si mantienes E pulsada 5 s. Arrasa todo en ${NUKE_KILL} m. Unidades limitadas.`, dur: 0.1, charges: 1, cd: 0 },
     look: { body: 0xd8c23a, nose: 0x1e1e1e, fin: 0x2a2a2a, r: 0.62, len: 6.8, seg: 8, fins: 1.15, bands: true } },
   // Se compran en MEJORAS TÁCTICAS
   { id: 'hiper', cost: 140, name: 'HIPERSÓNICO', role: 'Velocidad', hp: 65, speed: 340, boost: 440, turn: 0.68, flares: 3, fuel: 34, dmg: 2, crit: 1, buy: 'hiper',
@@ -352,15 +352,21 @@ const postMat = new THREE.ShaderMaterial({
     tDiffuse: { value: rt.texture }, uRes: { value: new THREE.Vector2(4, 4) }, uTime: timeU,
     uNoise: { value: 0 }, uFlash: { value: 0 }, uLevels: { value: 22 },
     uTint: { value: new THREE.Vector3(1, 1, 1) }, uTintAmt: { value: 0 }, uDesat: { value: 0 }, uWhite: { value: 0 },
-    uGlitch: { value: 0 }, uBlur: { value: 0 }, uImp: { value: 0 }, uImpC: { value: new THREE.Vector2(0.5, 0.5) },
+    uGlitch: { value: 0 }, uBlur: { value: 0 }, uImp: { value: 0 }, uAnalog: { value: 0 }, uHue: { value: 0 }, uSat: { value: 1 }, uImpC: { value: new THREE.Vector2(0.5, 0.5) },
   },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uTime, uNoise, uFlash, uLevels, uTintAmt, uDesat, uWhite, uGlitch, uBlur, uImp; uniform vec3 uTint; uniform vec2 uImpC;
+    uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uTime, uNoise, uFlash, uLevels, uTintAmt, uDesat, uWhite, uGlitch, uBlur, uImp, uAnalog, uHue, uSat; uniform vec3 uTint; uniform vec2 uImpC;
     varying vec2 vUv;
     float h12(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     float bayer2(vec2 a){ a = floor(a); return fract(a.x * 0.5 + a.y * a.y * 0.75); }
     float bayer4(vec2 a){ return bayer2(0.5 * a) * 0.25 + bayer2(a); }
+    // Giro de tono en el espacio YIQ (deriva de color de la señal analógica)
+    vec3 hueRot(vec3 c, float a){
+      vec3 y = mat3(0.299, 0.596, 0.211, 0.587, -0.274, -0.523, 0.114, -0.322, 0.312) * c;
+      float cs = cos(a), sn = sin(a); y.yz = mat2(cs, sn, -sn, cs) * y.yz;
+      return mat3(1.0, 1.0, 1.0, 0.956, -0.272, -1.106, 0.621, -0.647, 1.703) * y;
+    }
     void main(){
       vec2 uv = vUv;
       vec2 px = floor(uv * uRes);
@@ -375,9 +381,23 @@ const postMat = new THREE.ShaderMaterial({
         uv.x += (h12(vec2(line, gt)) - 0.5) * 0.005 * uGlitch;
         uv.y += step(0.93, h12(vec2(gt, 1.7))) * (h12(vec2(gt, 2.9)) - 0.5) * 0.08 * uGlitch * uGlitch;
       }
-      // Aberración cromática
-      float ca = uGlitch * 0.007 + uBlur * 0.003;
-      vec3 c = vec3(texture2D(tDiffuse, uv + vec2(ca, 0.0)).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - vec2(ca, 0.0)).b);
+      // Señal analógica (1ª persona): temblor de cinta por línea y ruido de cambio de cabeza abajo
+      float hs = 0.0;
+      if (uAnalog > 0.0) {
+        uv.x += sin(uv.y * 170.0 + uTime * 11.0) * 0.0011 * uAnalog + (h12(vec2(line, floor(uTime * 60.0))) - 0.5) * 0.0016 * uAnalog;
+        hs = smoothstep(0.05, 0.0, vUv.y) * uAnalog;
+        uv.x += hs * (h12(vec2(line, gt)) - 0.25) * 0.06;
+        float tb = fract(uTime * 0.11 + 0.37);                                     // banda de tracking que sube
+        uv.x += smoothstep(0.03, 0.0, abs(vUv.y - tb)) * (h12(vec2(line, gt + 3.0)) - 0.5) * 0.03 * uAnalog;
+      }
+      // Aberración cromática (y sangrado del croma en la señal analógica)
+      float ca = uGlitch * 0.007 + uBlur * 0.003 + uAnalog * (0.0022 + 0.0016 * sin(uTime * 1.7));
+      vec3 c = vec3(texture2D(tDiffuse, uv + vec2(ca, 0.0)).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - vec2(ca * 1.4, 0.0)).b);
+      if (uAnalog > 0.0) {
+        vec3 sm = (texture2D(tDiffuse, uv - vec2(0.006, 0.0)).rgb + texture2D(tDiffuse, uv - vec2(0.012, 0.0)).rgb) * 0.5;   // croma corrido a la derecha
+        float yl = dot(c, vec3(0.299, 0.587, 0.114));
+        c = mix(c, yl + (sm - dot(sm, vec3(0.299, 0.587, 0.114))), 0.45 * uAnalog);
+      }
       // Desenfoque radial de velocidad (solo en los bordes)
       if (uBlur > 0.0) {
         vec2 rd = uv - 0.5; float w = smoothstep(0.12, 0.62, length(rd)) * uBlur;
@@ -394,6 +414,15 @@ const postMat = new THREE.ShaderMaterial({
         c += (n - 0.5) * 0.22 * uGlitch;
         c *= 1.0 - uGlitch * 0.22 * mod(line, 2.0);
         c = mix(c, c.ggg * vec3(0.8, 1.1, 0.9), step(0.97, h12(vec2(gt, 4.4))) * uGlitch);
+      }
+      if (uAnalog > 0.0) {
+        c = hueRot(c, uHue + (sin(uTime * 0.37) * 0.6 + sin(uTime * 1.13 + 1.0) * 0.4) * 0.16 * uAnalog);
+        c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, uSat);                 // saturación que respira
+        float tb = fract(uTime * 0.11 + 0.37);
+        c = mix(c, vec3(n), smoothstep(0.022, 0.0, abs(vUv.y - tb)) * 0.45 * uAnalog);
+        c = mix(c, vec3(n * 0.8 + 0.1), hs * 0.55);
+        c += step(0.9988, h12(floor(px * vec2(0.25, 1.0)) + gt)) * 0.7 * uAnalog;          // dropouts
+        c *= 1.0 + 0.05 * uAnalog * sin(vUv.y * 3.0 - uTime * 2.3);                       // parpadeo de brillo
       }
       c = mix(c, vec3(dot(c, vec3(0.299, 0.587, 0.114))), uDesat);
       c = mix(c, c * uTint, uTintAmt);
@@ -1582,9 +1611,24 @@ function applyMissileType(mi = settings.missile) {
   scene.add(missileModel);
 }
 
+// Detonación nuclear manual: hay que mantener E (o el botón central) NUKE_HOLD segundos seguidos
+const NUKE_HOLD = 5;
+let nukeHold = 0, midDown = false;
+function updateNukeHold(rdt) {
+  const holding = MT.nuke && state === 'play' && P.alive && (keys.KeyE || midDown);
+  if (holding) {
+    if (nukeHold === 0) { Sfx.nukeCharge(NUKE_HOLD); msg('MANTÉN [E] PARA DETONAR', COL.R, 1.5); }
+    nukeHold += rdt;
+    P.shake = Math.max(P.shake, 0.08 + 0.5 * (nukeHold / NUKE_HOLD) ** 2);
+    if (nukeHold >= NUKE_HOLD) { nukeHold = 0; Sfx.nukeChargeStop(0.01); detonateMissile(P.pos); }
+  } else if (nukeHold > 0) {
+    const was = nukeHold; nukeHold = 0; Sfx.nukeChargeStop(0.12);
+    if (state === 'play' && P.alive && was > 0.25) { msg('DETONACIÓN CANCELADA', COL.G, 1.5); Sfx.beep(220, 0.18, 'square', 0.07); }
+  }
+}
 function useAbility() {
   if (state !== 'play' || !P.alive) return;
-  if (MT.nuke) { detonateMissile(P.pos); return; }
+  if (MT.nuke) return;                       // la ojiva se arma manteniendo E (updateNukeHold)
   if (AB.active > 0 || AB.cd > 0 || AB.charges <= 0) { Sfx.beep(170, 0.14, 'square', 0.08); return; }
   AB.charges--; AB.active = MT.ab.dur;
   Sfx.ability(MT.id);
@@ -1608,6 +1652,7 @@ function useAbility() {
 }
 
 function updateAbility(rdt) {
+  updateNukeHold(rdt);
   if (AB.active > 0) {
     AB.active -= rdt;
     if (AB.active <= 0) {
@@ -2259,7 +2304,7 @@ function finishIntro() {
   msgs.length = 0;
   msg('BUSCADOR ACTIVO · CONTROL TRANSFERIDO', COL.A, 2.5);
   Sfx.handoff();
-  msg(`OBJETIVOS: ${objectivesLeft()} · [E] ${MT.ab.name} · [1-3] APOYO`, COL.G, 3.5);
+  msg(`OBJETIVOS: ${objectivesLeft()} · ${MT.nuke ? "MANTÉN [E] 5 s: " : "[E] "}${MT.ab.name} · [1-3] APOYO`, COL.G, 3.5);
   if (settings.high) msg('PERFIL ALTA COTA: PICA SOBRE EL BLANCO (LOS CIWS NO APUNTAN A LA VERTICAL)', COL.A, 4);
 }
 function introWaiting() { return state === 'intro' && introCockpit && !launchPressed && introT < IT.PRESS; }
@@ -4390,9 +4435,30 @@ function lookPose(pos, at, outPos, outQ) {
   _camTmp.up.copy(UPV); _camTmp.position.copy(pos); _camTmp.lookAt(at);
   outPos.copy(pos); outQ.copy(_camTmp.quaternion);
 }
+// Cámara de la cabeza buscadora (1ª persona): se adelanta hacia donde giras, exagera un poco el alabeo
+// con algo de inercia, deriva suavemente como un cardán y vibra con el empuje del motor
+const fpCam = { yaw: 0, pitch: 0, yr: 0, pr: 0, roll: 0, ok: false };
+const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+function fpPose(dt, outPos, outQ) {
+  const c = fpCam;
+  if (!c.ok || tpReset || Math.abs(wrapA(P.yaw - c.yaw)) > 0.6) { c.yr = c.pr = 0; c.roll = P.roll; c.ok = true; }
+  else if (dt > 0) {
+    const k = 1 - Math.exp(-dt * 5);
+    c.yr = lerp(c.yr, clamp(wrapA(P.yaw - c.yaw) / dt, -2.5, 2.5), k);
+    c.pr = lerp(c.pr, clamp((P.pitch - c.pitch) / dt, -2.5, 2.5), k);
+    c.roll = lerp(c.roll, P.roll * 1.18, 1 - Math.exp(-dt * 8));
+  }
+  c.yaw = P.yaw; c.pitch = P.pitch;
+  const t = performance.now() / 1000;
+  const wob = 0.0022 * (Math.sin(t * 0.73) + 0.6 * Math.sin(t * 1.91 + 1.3));
+  const thr = P.alive && P.fuel > 0 ? 0.35 + (P.boost ? 0.45 : 0) + (P.overdrive ? 0.8 : 0) : 0.1, bz = 0.0011 * thr;
+  _eul.set(P.pitch + c.pr * 0.05 + wob * 0.6 + rand(-bz, bz), P.yaw + c.yr * 0.085 + wob + rand(-bz, bz), c.roll);
+  outQ.setFromEuler(_eul);
+  outPos.copy(P.pos);
+}
 // Pose de la cámara de juego: 1ª persona (en la cabeza buscadora) o 3ª persona (persecución suavizada)
 function playerCamPose(dt, outPos, outQ) {
-  if (!settings.third) { outPos.copy(P.pos); _eul.set(P.pitch, P.yaw, P.roll); outQ.setFromEuler(_eul); return; }
+  if (!settings.third) { fpPose(dt, outPos, outQ); return; }
   _eul.set(P.pitch, P.yaw, P.roll * 0.6); _qa.setFromEuler(_eul);
   if (tpReset) { tpQ.copy(_qa); tpReset = false; } else tpQ.slerp(_qa, 1 - Math.exp(-dt * 6));
   const L = MT.look.len;
@@ -4459,7 +4525,8 @@ function updateCamera(dt) {
       camera.position.add(_e1.set(rand(-sh, sh), rand(-sh, sh), rand(-sh, sh)));
       if (!settings.third) camera.rotateX(rand(-sh, sh) * 0.02);
       const tvZoom = P.tv && !settings.third ? -34 : 0;
-      setFov(72 + (P.boost ? 8 : 0) + (P.overdrive ? (MT.id === 'hiper' ? 26 : 16) : 0) + (P.speed - BASE_SPEED) * 0.03 + fovPunch + tvZoom - dip, camTrans ? 0 : dt);
+      const gSq = settings.third ? 0 : Math.min(6, (Math.abs(fpCam.yr) + Math.abs(fpCam.pr)) * 3);   // tirón de G: el FOV se cierra un poco
+      setFov(72 - gSq + (P.boost ? 8 : 0) + (P.overdrive ? (MT.id === 'hiper' ? 26 : 16) : 0) + (P.speed - BASE_SPEED) * 0.03 + fovPunch + tvZoom - dip, camTrans ? 0 : dt);
     }
   } else if (camMode === 'intro' && introRwy) {
     runwayCam();
@@ -4670,7 +4737,27 @@ function updateAudio(dt) {
     if (!im && e < 0.9) U.uWhite.value = Math.max(U.uWhite.value, 0.55 * Math.exp(-(e - 0.29) * 5));
   }
   U.uImp.value = im;
+  // Señal analógica en 1ª persona: base constante + sucesos aleatorios (saltos de color, desgarros, pérdida de color)
+  const fp = (state === 'play' || state === 'paused') && !settings.third && !TACX.cine && P.alive;
+  U.uAnalog.value = lerp(U.uAnalog.value, fp ? 0.55 + 0.45 * clamp(nukeHold / NUKE_HOLD, 0, 1) : 0, k);
+  if (fp && state === 'play') {
+    ana.t -= dt;
+    if (ana.t <= 0) {
+      ana.t = rand(1.2, 3.8);
+      const r = Math.random();
+      if (r < 0.35) { ana.hue = rand(0.5, 1.4) * (Math.random() < 0.5 ? -1 : 1); }                 // salto de tono
+      else if (r < 0.6) { ana.gl = rand(0.25, 0.55); if (Math.random() < 0.5) Sfx.glitchChirp(); } // desgarro
+      else if (r < 0.8) { ana.sat = rand(0.15, 0.5); }                                             // pérdida de color
+      else { ana.hue = rand(-0.6, 0.6); ana.sat = 1.6; }                                           // color saturado y corrido
+    }
+  }
+  const nh = clamp(nukeHold / NUKE_HOLD, 0, 1);
+  ana.hue *= Math.exp(-dt * 5); ana.gl *= Math.exp(-dt * 9); ana.sat = lerp(ana.sat, 1, 1 - Math.exp(-dt * 3));
+  U.uHue.value = fp ? ana.hue : 0; U.uSat.value = fp ? ana.sat * (1 - 0.3 * nh) : 1;
+  if (fp) U.uGlitch.value = Math.min(1, U.uGlitch.value + ana.gl + nh * nh * 0.45 * (Math.random() < 0.4 ? 1 : 0.3));
+  if (nukeHold > 0) { U.uTint.value.set(1.35, 0.75, 0.65); U.uTintAmt.value = Math.max(U.uTintAmt.value, 0.25 + 0.45 * nh * (0.6 + 0.4 * Math.sin(nukeHold * (6 + nh * 20)))); }
 }
+const ana = { t: 2, hue: 0, gl: 0, sat: 1 };
 
 function updateMessages(dt) {
   for (const m of msgs) m.life -= dt;
@@ -4697,6 +4784,8 @@ function drawHUD() {
   if (state === 'menu' || state === 'result' || state === 'rearm') return;
   const u = H / 720, cx = W / 2, cy = H / 2;
   const { G, R, A } = COL;
+  // Pila central bajo la retícula: cuenta atrás nuclear → habilidad activa → mensajes (sin solaparse)
+  let stackY = cy + (settings.third ? 178 : 118) * u;
   const CY = '#7fe8ff';
   const now = performance.now() / 1000;
   const blink = (hz = 2) => (now * hz) % 1 < 0.55;
@@ -4875,6 +4964,16 @@ function drawHUD() {
     }
     hc.restore(); return;
   }
+  if (state === 'play' && nukeHold > 0) {           // cuenta atrás de la detonación nuclear
+    const f = clamp(nukeHold / NUKE_HOLD, 0, 1), left = Math.max(0, NUKE_HOLD - nukeHold), bw = 320 * u, by = stackY + 26 * u;
+    stackY += 76 * u;
+    if (blink(2 + f * 10) || f > 0.9) T('☢ DETONACIÓN NUCLEAR ☢', cx, by - 26 * u, 'center', R, 18);
+    setC(R); hc.strokeRect(cx - bw / 2, by - 8 * u, bw, 16 * u);
+    for (let i = 0; i < 20; i++) if (i / 20 < f) hc.fillRect(cx - bw / 2 + i * bw / 20 + 2 * u, by - 5 * u, bw / 20 - 4 * u, 10 * u);
+    T(`${left.toFixed(1)} s · SUELTA [E] PARA ABORTAR`, cx, by + 24 * u, 'center', R, 12);
+    hc.globalAlpha = 0.12 + 0.25 * f * (blink(6 + f * 12) ? 1 : 0.3); setC(R); hc.lineWidth = 10 * u; hc.strokeRect(0, 0, W, H);
+    hc.globalAlpha = 1; hc.lineWidth = Math.max(1, 1.5 * u);
+  }
   if (state === 'impact') {
     hc.shadowBlur = 0; hc.fillStyle = '#000';
     const bh = H * 0.1; hc.fillRect(0, 0, W, bh); hc.fillRect(0, H - bh, W, bh);
@@ -5030,8 +5129,8 @@ function drawHUD() {
     T(bad && blink(6) ? 'INTERFERENCIA' : 'VÍDEO', W - 92 * u, 30 * u, 'right', bad ? R : FAINT, 10);
     for (let i = 0; i < 5; i++) { setC(i < bars ? (bad ? R : G) : '#1d3a1d'); hc.fillRect(W - 84 * u + i * 11 * u, 34 * u - (4 + i * 2.5) * u, 7 * u, (4 + i * 2.5) * u); }
   }
-  if (Sfx.muted) T('SONIDO OFF', W - 30 * u, 262 * u, 'right', FAINT, 10);
-  if (missionT < 7) T('[C] CÁMARA · [TAB] CAMBIAR BLANCO', W - 30 * u, 248 * u, 'right', FAINT, 10);
+  if (missionT < 7) T('[C] CÁMARA · [TAB] CAMBIAR BLANCO', W - 30 * u, 266 * u, 'right', FAINT, 10);
+  if (Sfx.muted) T('SONIDO OFF', W - 30 * u, missionT < 7 ? 282 * u : 266 * u, 'right', FAINT, 10);
 
   // Vídeo del dron líder
   if (TACX.feed && !TACX.cine) {
@@ -5115,8 +5214,9 @@ function drawHUD() {
     if (st.length) T(st.join('  ·  '), cx, y - s / 2 - 16 * u, 'center', CY, 11);
     if (AB.active > 0 && blink(2.5)) {
       const big = { lanza: '» SOBREIMPULSO «', espectro: '◇ CAMUFLAJE ◇', martillo: '⬡ ESCUDO ⬡', aguja: '◷ TIEMPO BALA ◷', hiper: '»» SCRAMJET ««', tele: '▣ GUIADO TV ▣', torpedo: '≈ INMERSIÓN ≈' }[MT.id];
-      if (big) T(big, cx, cy + 120 * u, 'center', MT.id === 'espectro' ? CY : MT.id === 'martillo' ? '#8fd0ff' : A, 16);
+      if (big) { T(big, cx, stackY, 'center', MT.id === 'espectro' ? CY : MT.id === 'martillo' ? '#8fd0ff' : A, 16); }
     }
+    if (AB.active > 0) stackY += 28 * u;
     if (P.shielded) {
       setC(`rgba(120,200,255,${0.35 + P.shieldHit * 0.6})`);
       hc.lineWidth = Math.max(2, 3 * u); hc.strokeRect(14 * u, 14 * u, W - 28 * u, H - 28 * u); hc.lineWidth = Math.max(1, 1.5 * u);
@@ -5132,7 +5232,8 @@ function drawHUD() {
     const d = p.pos.distanceTo(P.pos);
     if (d > 1500) continue;
     const sp = toScr(_e1.copy(p.g.position).setY(p.g.position.y + 12));
-    if (sp.on) T(`${PICKS[p.kind].ico} ${PICKS[p.kind].name}`, sp.x, sp.y, 'center', '#' + PICKS[p.kind].col.toString(16).padStart(6, '0'), 11);
+    const inStack = Math.abs(sp.x - cx) < 240 * u && sp.y > cy + 96 * u && sp.y < stackY + Math.min(msgs.length, 5) * 23 * u + 10 * u;   // no pisar la pila central
+    if (sp.on && !inStack) T(`${PICKS[p.kind].ico} ${PICKS[p.kind].name}`, sp.x, sp.y, 'center', '#' + PICKS[p.kind].col.toString(16).padStart(6, '0'), 11);
   }
 
   // Blanco: corchetes en pantalla + franja de aproximación (abajo a la derecha)
@@ -5225,8 +5326,18 @@ function drawHUD() {
     setC(warn[1]); hc.strokeRect(cx - tw / 2, wy - 16 * u, tw, 32 * u);
     T(warn[0], cx, wy, 'center', warn[1], warn[2]);
   }
-  let my = cy + (settings.third ? 178 : 100) * u;
-  for (const m of msgs) { T(m.text, cx, my, 'center', m.color, 14); my += 20 * u; }
+  // Mensajes: cada uno en su franja con fondo, los más nuevos abajo; se desvanecen al acabar
+  {
+    const vis = msgs.slice(-(settings.third ? 5 : 4));
+    hc.font = `${Math.max(9, Math.round(13 * u))}px "Lucida Console","Courier New",monospace`;
+    for (const m of vis) {
+      const a = clamp(m.life / 0.35, 0, 1), tw = hc.measureText(m.text).width + 22 * u;
+      hc.globalAlpha = a * 0.55; hc.shadowBlur = 0; hc.fillStyle = '#020806'; hc.fillRect(cx - tw / 2, stackY - 10 * u, tw, 20 * u);
+      hc.globalAlpha = a; hc.shadowBlur = 5 * u;
+      T(m.text, cx, stackY, 'center', m.color, 13); stackY += 23 * u;
+    }
+    hc.globalAlpha = 1;
+  }
   if (state === 'paused') { hc.restore(); return; }
   if (missionT < 4 && !document.pointerLockElement) T('HAZ CLIC PARA CAPTURAR EL RATÓN', cx, cy - 190 * u, 'center', A, 12);
   hc.restore();
@@ -5699,7 +5810,7 @@ function pause() {
   state = 'paused'; pausedAt = performance.now();
   showScreen('pause');
   unlockPointer();
-  Sfx.setEngine(0, false); Sfx.setGun(0); Sfx.setWind(0); Sfx.setDrone(-1);
+  Sfx.setEngine(0, false); Sfx.setGun(0); Sfx.setWind(0); Sfx.setDrone(-1); Sfx.nukeChargeStop(0.05); nukeHold = 0;
   for (const k in keys) keys[k] = false;
   mouseBoost = false;
 }
@@ -5828,7 +5939,7 @@ addEventListener('keydown', (e) => {
   }
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseBoost = false; pause(); });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseBoost = false; midDown = false; pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
 let wasLocked = false;
@@ -5848,9 +5959,9 @@ canvas.addEventListener('mousedown', (e) => {
   if (document.pointerLockElement !== canvas) { lockPointer(); return; }
   if (e.button === 0) mouseBoost = true;
   else if (e.button === 2) dropFlares();
-  else if (e.button === 1) { e.preventDefault(); useAbility(); }
+  else if (e.button === 1) { e.preventDefault(); midDown = true; useAbility(); }
 });
-addEventListener('mouseup', (e) => { if (e.button === 0) mouseBoost = false; });
+addEventListener('mouseup', (e) => { if (e.button === 0) mouseBoost = false; if (e.button === 1) midDown = false; });
 addEventListener('contextmenu', (e) => e.preventDefault());
 
 $('btnResume').onclick = () => { pausedAt = 0; resume(); };
