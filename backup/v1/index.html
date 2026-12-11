@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MISIL — Ataque Antibuque</title>
+<meta name="claude:search" content="Juego 3D retro en primera persona: guías un misil antibuque sobre el mar hasta impactar en un buque de guerra que se defiende con cañones CIWS y misiles SAM. Gráficos poligonales a baja resolución con tramado de color, HUD vectorial verde y tres misiones (día, atardecer y noche). Simulador arcade de misil, shooter de vuelo low-poly al estilo de las consolas de 32 bits.">
+
+<style>
+  :root { --g:#7cff6b; --g2:#3fa83a; --r:#ff5040; --a:#ffc640; --bg:#020805; }
+  html, body { margin:0; height:100%; background:#000; overflow:hidden;
+    font-family:'Lucida Console','Courier New',monospace; color:var(--g); user-select:none; }
+  #game { position:fixed; inset:0; width:100%; height:100%; image-rendering:pixelated; image-rendering:crisp-edges; display:block; }
+  #hud  { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; }
+  /* Líneas de barrido CRT sobre todo */
+  #crt { position:fixed; inset:0; pointer-events:none; z-index:50;
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px, rgba(0,0,0,.18) 3px, rgba(0,0,0,0) 4px);
+    box-shadow: inset 0 0 160px rgba(0,0,0,.75); }
+  .screen { position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:20;
+    background:radial-gradient(ellipse at center, rgba(2,20,8,.72) 0%, rgba(0,0,0,.92) 80%); }
+  .screen.on { display:flex; }
+  .panel { width:min(860px, 92vw); max-height:92vh; overflow:auto; padding:26px 34px; border:2px solid var(--g2);
+    background:rgba(0,10,4,.82); box-shadow:0 0 0 4px rgba(0,0,0,.6), 0 0 40px rgba(60,255,80,.15) inset;
+    text-shadow:0 0 6px rgba(124,255,107,.55); }
+  h1 { font-size:clamp(42px, 9vw, 96px); margin:0; letter-spacing:.18em; line-height:1; color:var(--g);
+    text-shadow: 4px 4px 0 #0b3a10, 0 0 18px rgba(124,255,107,.6); }
+  h2 { margin:0 0 8px; font-size:22px; letter-spacing:.12em; }
+  .sub { color:var(--a); letter-spacing:.3em; font-size:14px; margin:6px 0 18px; text-shadow:0 0 6px rgba(255,198,64,.5); }
+  .grid { display:grid; grid-template-columns: 1fr 1fr; gap:22px; margin-top:12px; }
+  .box { border:1px dashed var(--g2); padding:12px 14px; font-size:13px; line-height:1.55; }
+  .box b { color:var(--a); font-weight:normal; }
+  .levels { display:flex; gap:10px; flex-wrap:wrap; margin:16px 0 6px; }
+  .lvl { flex:1 1 200px; border:2px solid var(--g2); padding:10px 12px; cursor:pointer; background:rgba(0,30,8,.5);
+    font-family:inherit; color:var(--g); text-align:left; font-size:13px; text-shadow:inherit; }
+  .lvl:hover, .lvl.sel { border-color:var(--g); background:rgba(40,120,40,.35); }
+  .lvl.locked { opacity:.35; cursor:not-allowed; }
+  .lvl .n { font-size:18px; letter-spacing:.1em; display:block; }
+  .lvl .best { color:var(--a); }
+  .blink { animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity:0; } }
+  .start { margin-top:18px; font-size:20px; text-align:center; letter-spacing:.2em; color:var(--a); }
+  .btn { font-family:inherit; font-size:16px; letter-spacing:.12em; padding:10px 18px; margin:6px; cursor:pointer;
+    background:rgba(0,30,8,.6); border:2px solid var(--g2); color:var(--g); text-shadow:inherit; }
+  .btn:hover { border-color:var(--g); background:rgba(40,120,40,.35); }
+  .center { text-align:center; }
+  .rows { margin:16px auto; max-width:460px; font-size:15px; line-height:1.9; }
+  .rows div { display:flex; justify-content:space-between; border-bottom:1px dotted rgba(124,255,107,.25); }
+  .big { font-size:clamp(28px, 6vw, 54px); letter-spacing:.12em; margin:0; }
+  .red { color:var(--r) !important; text-shadow:0 0 10px rgba(255,80,64,.6) !important; }
+  .amber { color:var(--a); }
+  .grade { font-size:64px; color:var(--a); margin:4px 0; }
+  .foot { font-size:11px; opacity:.6; margin-top:14px; text-align:center; }
+  @media (max-width:640px){ .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<canvas id="hud"></canvas>
+<div id="crt"></div>
+
+<!-- MENÚ PRINCIPAL -->
+<div id="menu" class="screen on">
+  <div class="panel">
+    <h1>MISIL</h1>
+    <div class="sub">ATAQUE ANTIBUQUE · GUIADO EN PRIMERA PERSONA</div>
+    <div class="box">
+      Eres el buscador de un misil antibuque. Atraviesa la defensa antiaérea del grupo naval
+      y <b>impacta en el buque objetivo</b>. Vuela rasante para esquivar el radar, zigzaguea
+      frente al fuego de los <b>CIWS</b> y suelta <b>señuelos</b> cuando te lancen interceptores.
+      Impactar en el <b>puente de mando</b> cuenta como impacto crítico.
+    </div>
+    <div class="levels" id="levelList"></div>
+    <div class="grid">
+      <div class="box">
+        <b>RATÓN</b> · dirigir (clic para capturar)<br>
+        <b>W A S D / FLECHAS</b> · dirigir<br>
+        <b>SHIFT</b> o <b>CLIC IZQ.</b> · postcombustión<br>
+        <b>ESPACIO</b> o <b>CLIC DER.</b> · señuelos
+      </div>
+      <div class="box">
+        <b>ESC / P</b> · pausa &nbsp; <b>R</b> · reiniciar<br>
+        <b>I</b> · invertir eje vertical: <span id="invState">NO</span><br>
+        <b>V</b> · resolución: <span id="resState">240p</span><br>
+        <b>M</b> · sonido: <span id="muteState">SÍ</span>
+      </div>
+    </div>
+    <div class="start blink">▶ PULSA ENTER O HAZ CLIC EN UNA MISIÓN</div>
+    <div class="foot">Bajo 40 m de altitud el radar enemigo no te ve hasta tenerte cerca · el combustible es limitado</div>
+  </div>
+</div>
+
+<!-- PAUSA -->
+<div id="pause" class="screen">
+  <div class="panel center">
+    <p class="big">PAUSA</p>
+    <div class="rows" style="max-width:340px">
+      <div><span>Continuar</span><span>ESC / P / CLIC</span></div>
+      <div><span>Reiniciar misión</span><span>R</span></div>
+      <div><span>Menú principal</span><span>Q</span></div>
+    </div>
+    <button class="btn" id="btnResume">CONTINUAR</button>
+    <button class="btn" id="btnPauseMenu">MENÚ</button>
+  </div>
+</div>
+
+<!-- RESULTADOS -->
+<div id="result" class="screen">
+  <div class="panel center">
+    <p class="big" id="resTitle">OBJETIVO DESTRUIDO</p>
+    <div class="sub" id="resSub"></div>
+    <div class="grade" id="resGrade"></div>
+    <div class="rows" id="resRows"></div>
+    <button class="btn" id="btnNext">SIGUIENTE ▶</button>
+    <button class="btn" id="btnRetry">REINTENTAR (R)</button>
+    <button class="btn" id="btnMenu">MENÚ</button>
+  </div>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

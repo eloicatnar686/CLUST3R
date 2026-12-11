@@ -1,0 +1,230 @@
+// =====================================================================
+//  MISIL RETRO — Audio: muestras CC0 de Kenney (js/sounds.js) + síntesis WebAudio
+// =====================================================================
+const Sfx = (() => {
+  let ctx = null, master = null, noiseBuf = null;
+  let engine = null, gun = null, stat = null, wind = null;
+  let muted = false;
+
+  function makeNoise() {
+    const len = ctx.sampleRate * 2;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+
+  function noiseSrc() {
+    const s = ctx.createBufferSource();
+    s.buffer = noiseBuf; s.loop = true;
+    s.loopStart = Math.random(); s.loopEnd = 1.9;
+    return s;
+  }
+
+  function init() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = 0.55;
+    // Compresor suave para que las explosiones no saturen
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 4;
+    master.connect(comp).connect(ctx.destination);
+    noiseBuf = makeNoise();
+    loadSamples();
+
+    // --- Motor del misil: ruido grave filtrado + zumbido ---
+    {
+      const n = noiseSrc();
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; lp.Q.value = 2;
+      const g = ctx.createGain(); g.gain.value = 0;
+      const osc = ctx.createOscillator(); osc.type = 'sawtooth'; osc.frequency.value = 55;
+      const og = ctx.createGain(); og.gain.value = 0.0;
+      const olp = ctx.createBiquadFilter(); olp.type = 'lowpass'; olp.frequency.value = 300;
+      n.connect(lp).connect(g).connect(master);
+      osc.connect(olp).connect(og).connect(master);
+      n.start(); osc.start();
+      engine = { lp, g, osc, og };
+    }
+    // --- Viento (sensación de velocidad) ---
+    {
+      const n = noiseSrc();
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.7;
+      const g = ctx.createGain(); g.gain.value = 0;
+      n.connect(bp).connect(g).connect(master); n.start();
+      wind = { bp, g };
+    }
+    // --- CIWS: ráfaga continua (ruido modulado a ~45 Hz) ---
+    {
+      const n = noiseSrc();
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 0.9;
+      const am = ctx.createGain(); am.gain.value = 0;
+      const lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 45;
+      const lfoG = ctx.createGain(); lfoG.gain.value = 0.5;
+      const g = ctx.createGain(); g.gain.value = 0;
+      lfo.connect(lfoG).connect(am.gain);
+      n.connect(bp).connect(am).connect(g).connect(master);
+      am.gain.value = 0.5;
+      n.start(); lfo.start();
+      gun = { g };
+    }
+    // --- Estática (señal perdida) ---
+    {
+      const n = noiseSrc();
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 800;
+      const g = ctx.createGain(); g.gain.value = 0;
+      n.connect(hp).connect(g).connect(master); n.start();
+      stat = { g };
+    }
+  }
+
+  // --- Muestras (Kenney, CC0). Van en base64 para que funcionen también desde file:// ---
+  const buf = {};
+  function loadSamples() {
+    const data = window.SFX_DATA;
+    if (!data) return;
+    for (const [k, b64] of Object.entries(data)) {
+      try {
+        const bin = atob(b64), arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        ctx.decodeAudioData(arr.buffer).then((b) => { buf[k] = b; }, () => {});
+      } catch (e) {}
+    }
+  }
+  // Reproduce una muestra; devuelve false si no está cargada (se usa la síntesis de reserva)
+  function play(name, vol = 1, rate = 1, delay = 0, lp = 0) {
+    if (!ok() || !buf[name]) return false;
+    const t = now() + delay;
+    const s = ctx.createBufferSource(); s.buffer = buf[name]; s.playbackRate.value = rate;
+    const g = ctx.createGain(); g.gain.value = vol;
+    let node = s;
+    if (lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; node.connect(f); node = f; }
+    node.connect(g).connect(master); s.start(t);
+    return true;
+  }
+  const pick = (...names) => names[Math.floor(Math.random() * names.length)];
+
+  const now = () => ctx.currentTime;
+  const ok = () => ctx && !muted;
+
+  function setEngine(level, boost) {
+    if (!ctx) return;
+    const t = now();
+    const on = ok() ? 1 : 0;
+    engine.g.gain.setTargetAtTime(on * level * (boost ? 0.55 : 0.38), t, 0.08);
+    engine.lp.frequency.setTargetAtTime(boost ? 1100 : 600, t, 0.15);
+    engine.og.gain.setTargetAtTime(on * level * 0.07, t, 0.1);
+    engine.osc.frequency.setTargetAtTime(boost ? 82 : 58, t, 0.2);
+  }
+  function setWind(v) {
+    if (!ctx) return;
+    wind.g.gain.setTargetAtTime(ok() ? v * 0.12 : 0, now(), 0.1);
+    wind.bp.frequency.setTargetAtTime(900 + v * 1200, now(), 0.1);
+  }
+  function setGun(v) {
+    if (!ctx) return;
+    gun.g.gain.setTargetAtTime(ok() ? Math.min(1, v) * 0.6 : 0, now(), 0.03);
+  }
+  function setStatic(v) {
+    if (!ctx) return;
+    stat.g.gain.setTargetAtTime(ok() ? v * 0.35 : 0, now(), 0.05);
+  }
+
+  function beep(freq, dur = 0.08, type = 'square', vol = 0.12, slide = 0) {
+    if (!ok()) return;
+    const t = now();
+    const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq + slide), t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+
+  function burst(dur, f0, f1, vol, type = 'lowpass', q = 1) {
+    if (!ok()) return;
+    const t = now();
+    const n = noiseSrc();
+    const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t);
+    f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    n.connect(f).connect(g).connect(master);
+    n.start(t); n.stop(t + dur + 0.05);
+  }
+
+  function explosion(size = 1, dist = 0) {
+    const att = 1 / (1 + dist / 600);
+    const lp = dist > 900 ? 1800 : 0;                     // de lejos, más sordo
+    const s = size > 1.8 ? play('boom3', 1.1 * att, 0.75, 0, lp) : play(pick('boom1', 'boom2'), 0.95 * att * Math.min(1.3, size), 1.15 - size * 0.12 + Math.random() * 0.1, 0, lp);
+    if (size > 1.2) play(pick('low1', 'low2'), 0.9 * att, 0.8);
+    burst(0.6 + size * 1.2, 2200, 60, (s ? 0.45 : 0.9) * att * Math.min(1.4, size));
+    if (!s) burst(0.25, 5000, 400, 0.4 * att);
+    if (size > 1.2 && ok()) beep(48, 1.2, 'sine', 0.6 * att, -20);
+  }
+  function hit() { if (!play(pick('hit1', 'hit2', 'hit3'), 0.55, 0.9 + Math.random() * 0.3)) burst(0.12, 4000, 600, 0.5, 'bandpass', 1.5); beep(160, 0.08, 'square', 0.08, -90); }
+  let lastShield = 0;
+  function shield() { if (ctx && now() - lastShield < 0.12) return; if (ctx) lastShield = now(); if (!play(pick('shield1', 'shield2'), 0.5, 1.2 + Math.random() * 0.2)) beep(1500, 0.06, 'triangle', 0.09, -700); }
+  function flare() { burst(0.45, 600, 3500, 0.35, 'bandpass', 2); }
+  function launchFar(dist) { burst(1.4, 300, 1500, 0.35 / (1 + dist / 1500), 'bandpass', 1.2); }
+  function splash() { burst(0.9, 3000, 200, 0.6, 'lowpass', 0.8); }
+  function ui() { if (!play('click', 0.6)) beep(880, 0.05, 'square', 0.08); }
+  function tick(r = 1) { if (!play('tick', 0.35, r)) beep(1800 * r, 0.02, 'square', 0.03); }
+  function select() { if (!play('select', 0.6)) beep(1100, 0.06, 'square', 0.08, 300); }
+  function confirm() { if (!play('confirm', 0.7)) { beep(660, 0.08, 'square', 0.1); setTimeout(() => beep(990, 0.12, 'square', 0.1), 80); } }
+  function error() { if (!play('error', 0.6)) beep(170, 0.14, 'square', 0.08); }
+  function open() { if (!play('open', 0.5)) beep(500, 0.1, 'triangle', 0.08, 400); }
+  function toggle() { if (!play('toggle', 0.6)) beep(700, 0.04, 'square', 0.08); }
+  function glitch() { if (!play('glitch', 0.6)) burst(0.2, 6000, 800, 0.2, 'bandpass', 3); }
+  function drop() { if (!play('drop', 0.7, 0.8)) beep(300, 0.15, 'sine', 0.15, -200); burst(0.25, 1200, 100, 0.2); }
+  // Radio del apoyo aéreo: estática + dos pitidos
+  function radio() { burst(0.35, 3000, 1500, 0.18, 'bandpass', 4); setTimeout(() => { beep(1250, 0.06, 'square', 0.07); setTimeout(() => beep(1250, 0.06, 'square', 0.07), 110); }, 250); play('bong', 0.35, 1.3, 0.5); }
+  function siren() { if (!ok()) return; for (let i = 0; i < 4; i++) setTimeout(() => { beep(520, 0.45, 'sawtooth', 0.07, 380); }, i * 520); }
+  function jet(dist = 100) { const a = 1 / (1 + dist / 150); burst(1.1, 300, 2600, 0.5 * a, 'bandpass', 0.8); burst(1.3, 2600, 250, 0.35 * a, 'bandpass', 0.8); }
+  function rumble(dist = 2000) { const a = 1 / (1 + dist / 3000); play('low1', 1.2 * a, 0.5); burst(3.5, 400, 40, 0.9 * a); }
+  function thunder(delay = 0.5) { if (!ok()) return; setTimeout(() => { play('low2', 0.6, 0.45, 0, 900); burst(2.6, 900, 50, 0.45); }, delay * 1000); }
+  // Detonación nuclear: muestras ralentizadas y un retumbo largo
+  function nuke(dist = 0) {
+    if (!ok()) return;
+    const a = 1 / (1 + dist / 4000);
+    play('boom3', 1.2 * a, 0.45); play('low1', 1.4 * a, 0.4, 0.05); play('low2', 1.2 * a, 0.35, 0.4);
+    burst(7, 1800, 30, 1.0 * a); beep(36, 5, 'sine', 0.8 * a, -12);
+    burst(0.4, 8000, 2000, 0.5 * a, 'highpass', 0.7);
+  }
+  function lockTone() { beep(1320, 0.05, 'square', 0.06); }
+  function warn() { beep(980, 0.07, 'square', 0.13); }
+
+  function ignition() {
+    play('boom1', 0.6, 0.55);
+    burst(1.4, 250, 2600, 0.7, 'lowpass', 1.2);
+    burst(0.35, 3000, 300, 0.5);
+    if (ok()) beep(70, 0.6, 'sawtooth', 0.25, 40);
+  }
+  // Sonidos de habilidades especiales
+  function ability(id) {
+    if (!ok()) return;
+    if (id === 'lanza') { burst(0.9, 400, 4500, 0.6, 'bandpass', 1.5); beep(220, 0.5, 'sawtooth', 0.15, 660); play('laser', 0.5, 0.6); }
+    else if (id === 'espectro') { play('glitch', 0.6, 0.7); beep(1400, 0.6, 'sine', 0.16, -1200); setTimeout(() => beep(900, 0.4, 'sine', 0.1, -700), 120); }
+    else if (id === 'martillo') { if (!play('shield2', 0.8, 0.8)) { beep(110, 0.35, 'square', 0.2, 60); beep(1800, 0.25, 'triangle', 0.1, -400); } }
+    else if (id === 'aguja') { beep(900, 0.8, 'sine', 0.2, -760); burst(0.8, 2000, 150, 0.3); }
+  }
+  function abilityEnd(id) {
+    if (!ok()) return;
+    if (id === 'aguja') beep(160, 0.5, 'sine', 0.16, 700);
+    else beep(600, 0.12, 'square', 0.06, -300);
+  }
+
+  function toggleMute() {
+    muted = !muted;
+    if (ctx) { setGun(0); setStatic(0); setWind(0); setEngine(0, false); }
+    return muted;
+  }
+
+  return { init, setEngine, setWind, setGun, setStatic, beep, explosion, hit, shield, flare, launchFar, splash, ui, tick, select, confirm, error,
+           open, toggle, glitch, drop, radio, siren, jet, rumble, thunder, nuke, lockTone, warn, toggleMute, ignition, ability, abilityEnd,
+           get muted() { return muted; } };
+})();
