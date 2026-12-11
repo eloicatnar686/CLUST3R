@@ -41,6 +41,8 @@ ALARMAS Y RADIO (sonidos cortos: el juego los repite a su ritmo)
   alarma_combustible Combustible bajo.
   alarma_danos       Daños graves.
   alarma_maestra     Aviso maestro de cabina.
+  alarma_lanzamiento Lanzamiento SAM detectado.
+  alarma_caza        Caza enemigo atacando o despegando.
   sirena             Alarma general de un buque enemigo.
   radio              Mensaje de radio de la torre.
 

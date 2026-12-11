@@ -15,6 +15,14 @@ antibuque contra flotas con defensas antiaéreas, cazas, portaaviones y batería
 - Primera persona con señal analógica: temblor de cinta, banda de tracking, croma corrido, deriva y saltos de color, pérdida de color, desgarros y dropouts.
 - Cámara POV más viva: se adelanta hacia donde giras, exagera el alabeo con algo de inercia, deriva como un cardán, vibra con el empuje y cierra un poco el FOV en los tirones de G.
 - HUD de 1ª persona ordenado: cuenta atrás, habilidad y mensajes en una pila bajo la retícula, con fondo y fundido; las ayudas ya no tapan el radar.
+- Mezcla con jerarquía: el dron manda, luego el motor y la velocidad, luego los efectos (que bajan al acercarte al blanco). Las alarmas van en su propio bus.
+- Sensación de velocidad: aire desgarrado con golpeteo, silbido aerodinámico, el mar rugiendo en vuelo rasante y pasadas junto a crestas de ola y buques.
+- Alarmas al estilo del RWR del F/A-18 y el F-14 (ondas cuadradas por altavoz de cabina): trino de dos tonos para misiles y lanzamientos SAM, "deedle" de nueva amenaza aérea, pulsos de radar de tiro, ráfaga de cañón, antiaéreo, radar de búsqueda, precaución maestra y tono continuo de fijado. Salen por su propia salida y apartan el dron un instante para oírse siempre.
+- Nuclear con más tensión: aviso maestro, pitidos cada vez más seguidos, cuenta atrás por segundos y latido. En pantalla, un anillo de 5 sectores alrededor de la mira se completa.
+- Fijado terminal: a menos de 1,5 km el blanco se marca en rojo con una mirilla giratoria y "◆ FIJADO", con trino de adquisición y tono continuo.
+- Nuevos controles: **X** tonel evasivo (desplazamiento lateral, los CIWS y cazas fallan más y cada interceptor cercano tiene un 60 % de perderte; recarga 6 s) y **Z** (mantener) freno aerodinámico (62 % de velocidad, giros un 45 % más cerrados).
+- Recompensas: +5 ₵ cada 4 s de vuelo rasante (menos de 15 m), +20 ₵ por interceptor evadido y +15 ₵ por cada uno que despistas con el tonel.
+- 5 misiones nuevas al final de la campaña (21–25): ESTRECHO, CAZA AL ECM, NOCHE DE LOBOS, RELÁMPAGO y JUICIO FINAL.
 
 ## Estructura
 - `index.html` — página, menús (arranque, menú con hangar 3D, rearme, pausa, resultados) y estilos.
@@ -25,10 +33,10 @@ antibuque contra flotas con defensas antiaéreas, cazas, portaaviones y batería
 - `js/sounds.js` — los sonidos en base64 (generado; así funcionan también desde file://).
 - `sounds/` — los mismos sonidos en .ogg y su licencia. Son de **Kenney.nl, licencia CC0** (dominio público).
 - `lib/three.min.js` — Three.js r159 (motor 3D), copia local.
-- Copias de versiones anteriores: `backup\v1` (antes de la 3ª persona) y `backup\v2` (antes de esta ampliación). `backup\v8`: antes del rework de sonido.
+- Copias de versiones anteriores: `backup\v1` (antes de la 3ª persona) y `backup\v2` (antes de esta ampliación). `backup\v8`: antes del rework de sonido. `backup\v9`: antes de las misiones 21–25, el tonel y el freno.
 
 ## Modos
-- **Campaña:** 8 misiones (FRAGATA, DESTRUCTOR, CRUCERO, CORBETAS, BASE COSTERA, CONVOY, PORTAAVIONES, FLOTA). Cada una se desbloquea al superar la anterior.
+- **Campaña:** 25 misiones, de FRAGATA a JUICIO FINAL, con clima, límites de tiempo, submarinos, guerra electrónica, baterías costeras y cazas. Cada una se desbloquea al superar la anterior.
 - **Infinito (∞):** oleadas de flotas generadas cada vez más duras. Empiezas con 3 misiles; cada oleada superada da +2 misiles y apoyo aéreo; cada 3 oleadas, un misil ATÓMICO; cada 5, un ataque nuclear. Se guarda la mejor oleada y puntuación.
 
 ## Varios misiles por misión
@@ -78,7 +86,7 @@ Corbetas, fragatas, destructores, cruceros, portaaviones (despegan cazas), bater
 - Todo el sonido usa la técnica de la intro: capas de chasquido, cuerpo, golpe de sub saturado y estruendo, con cola de reverb.
 - Distancia: lo lejano suena más bajo, más apagado, con más reverb y un poco de retraso. Explosiones, cazas y lanzamientos SAM suenan del lado en que ocurren.
 - **Pasada de caza:** sintetizada entera con física real: Doppler calculado, silbido de turbina por delante, rugido de escape y crepitar por detrás, reflexión en el suelo (barrido metálico) y paneo que cruza.
-- **Dron de aproximación:** arranca ya agudo y fuerte, y se vuelve aún más agudo e intenso cuanto más cerca estás del blanco (desde 6 km), sin perder el cuerpo grave.
+- **Dron de aproximación:** arranca ya agudo y fuerte, y se vuelve aún más agudo e intenso cuanto más cerca estás del objetivo más próximo (desde 6 km; no depende del blanco marcado), sin perder el cuerpo grave.
 - **Cinemática de impacto:** al alcanzar un buque, cámara lenta del misil llegando al casco, imagen congelada con *impact frames* (blanco, tinta negra, rojo) y explosión a cámara lenta que recupera la velocidad mientras la cámara retrocede hasta la evaluación de daños. Enter la salta.
 - **Explosión del buque:** bola de fuego que sube y se enfría, columna de humo negro, onda de choque en el aire y en el agua, espuma, brasas, cascotes, luz sobre el casco y explosiones secundarias. Sonido mucho más grave (sub de 15–70 Hz, estruendo largo, casco retorciéndose, agua cayendo).
 - **Misil:** llama con parpadeo y diamantes de choque, resplandor en la tobera y estela de humo densa y persistente.

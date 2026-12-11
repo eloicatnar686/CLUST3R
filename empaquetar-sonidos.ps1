@@ -7,7 +7,7 @@ $dir = Join-Path $root 'sonidos'
 $out = Join-Path $root 'js\sonidos-propios.js'
 $known = @('motor_misil','dron','viento','ciws','explosion','explosion_grande','explosion_lejana','nuclear','impacto','escudo',
   'senuelos','lanzamiento_sam','agua','trueno','suelta','motor_avion','postcombustion','ignicion','carga_misil',
-  'alarma_misil','alarma_fijado','alarma_altitud','alarma_combustible','alarma_danos','alarma_maestra','sirena','radio',
+  'alarma_misil','alarma_fijado','alarma_altitud','alarma_combustible','alarma_danos','alarma_maestra','alarma_lanzamiento','alarma_caza','sirena','radio',
   'interfaz_click','interfaz_ok','interfaz_error','intro_misil','intro_explosion')
 function Get-Slot([string]$name) {
   $s = $name.ToLowerInvariant().Normalize([Text.NormalizationForm]::FormD) -replace '\p{Mn}', ''

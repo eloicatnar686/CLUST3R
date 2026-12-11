@@ -230,6 +230,39 @@ const LEVELS = [
     ciwsCfg: { range: 1950, spread: 0.0084, slew: 2.5, rate: 41, lead: 0.55, dmg: 5 },
     samCfg: { interval: 3.4, max: 4, speed: 318, turn: 1.12, flareP: 0.5, dmg: 65, range: 5000 },
     ftrCfg: { speed: 275, turn: 1.18, rate: 26, spread: 0.0105, dmg: 3 } },
+  // ---- Operaciones especiales: tras la campaña ----
+  { name: 'ESTRECHO', desc: 'Un paso estrecho entre dos baterías costeras. Dos corbetas lo vigilan de noche. Vuela bajo y usa el tonel (X).',
+    pal: 'night', arsenal: 4, sup: [1, 1, 0], nukes: 0, shipSpeed: 10, zig: 0.4, startDist: 5600, picks: 4,
+    fleet: [{ t: 'corvette', c: 1, sam: true, obj: true, at: [-120, 0] }, { t: 'corvette', c: 1, sam: true, obj: true, at: [140, -220] }],
+    sites: [{ at: [-700, -120], obj: false }, { at: [720, -160], obj: false }],
+    ciwsCfg: { range: 1750, spread: 0.009, slew: 2.2, rate: 38, lead: 0.45, dmg: 4 },
+    samCfg: { interval: 3.9, max: 3, speed: 308, turn: 1.05, flareP: 0.56, dmg: 60, range: 4700 } },
+  { name: 'CAZA AL ECM', desc: 'Un buque ECM huye a toda máquina con 40 s por misil. Su escolta de destructores no perdona.', time: 40, wx: 'wind',
+    pal: 'sunset', arsenal: 4, sup: [1, 1, 0], nukes: 0, shipSpeed: 22, zig: 0.3, startDist: 4800, picks: 3,
+    fleet: [{ t: 'ewar', c: 2, sam: true, obj: true, at: [0, 0] }, { t: 'destroyer', c: 2, sam: true, at: [-300, 120] }, { t: 'destroyer', c: 2, sam: false, at: [300, 140] }],
+    ciwsCfg: { range: 1850, spread: 0.0088, slew: 2.3, rate: 38, lead: 0.5, dmg: 5 },
+    samCfg: { interval: 3.8, max: 3, speed: 312, turn: 1.08, flareP: 0.55, dmg: 62, range: 4800 } },
+  { name: 'NOCHE DE LOBOS', desc: 'Tormenta nocturna: dos submarinos emergen por turnos entre corbetas. Solo se les puede herir en superficie.', wx: 'storm',
+    pal: 'night', arsenal: 5, sup: [2, 1, 0], nukes: 1, shipSpeed: 10, zig: 0.4, startDist: 5600, picks: 4,
+    fleet: [{ t: 'sub', c: 0, sam: true, obj: true, at: [-200, 0] }, { t: 'sub', c: 0, sam: true, obj: true, at: [220, -200] },
+      { t: 'corvette', c: 1, sam: true, at: [0, -380] }, { t: 'corvette', c: 1, sam: false, at: [0, 300] }],
+    ciwsCfg: { range: 1800, spread: 0.0088, slew: 2.3, rate: 38, lead: 0.5, dmg: 5 },
+    samCfg: { interval: 3.8, max: 3, speed: 312, turn: 1.08, flareP: 0.55, dmg: 62, range: 4800 } },
+  { name: 'RELÁMPAGO', desc: 'Cuatro corbetas a máxima velocidad zigzaguean con cazas encima. 55 s por misil.', time: 55,
+    pal: 'dawn', arsenal: 6, sup: [2, 1, 0], nukes: 1, shipSpeed: 24, zig: 0.8, startDist: 5200, picks: 4, cap: 2,
+    fleet: [{ t: 'corvette', c: 1, sam: true, obj: true, at: [0, 0] }, { t: 'corvette', c: 1, sam: true, obj: true, at: [-260, -160] },
+      { t: 'corvette', c: 1, sam: false, obj: true, at: [260, -180] }, { t: 'corvette', c: 1, sam: false, obj: true, at: [0, -380] }],
+    ciwsCfg: { range: 1650, spread: 0.0092, slew: 2.4, rate: 38, lead: 0.5, dmg: 4 },
+    samCfg: { interval: 4.2, max: 3, speed: 305, turn: 1.05, flareP: 0.58, dmg: 58, range: 4500 },
+    ftrCfg: { speed: 270, turn: 1.15, rate: 24, spread: 0.011, dmg: 3 } },
+  { name: 'JUICIO FINAL', desc: 'Dos portaaviones, crucero ECM, baterías y niebla. La última batalla de la guerra.', wx: 'fog',
+    pal: 'sunset', arsenal: 9, sup: [3, 2, 2], nukes: 2, shipSpeed: 11, zig: 0.35, startDist: 6800, picks: 6, launch: 3, cap: 3,
+    fleet: [{ t: 'carrier', c: 4, sam: true, obj: true, at: [-260, 0] }, { t: 'carrier', c: 4, sam: true, obj: true, at: [300, -260] },
+      { t: 'ewar', c: 3, sam: true, obj: true, at: [0, 300] }, { t: 'destroyer', c: 3, sam: true, at: [-560, -300] }, { t: 'sub', c: 0, sam: true, at: [560, 200] }],
+    sites: [{ at: [-1000, 500], obj: false }, { at: [1000, -600], obj: false }],
+    ciwsCfg: { range: 2000, spread: 0.0082, slew: 2.6, rate: 42, lead: 0.6, dmg: 5 },
+    samCfg: { interval: 3.3, max: 4, speed: 320, turn: 1.14, flareP: 0.48, dmg: 66, range: 5100 },
+    ftrCfg: { speed: 280, turn: 1.2, rate: 26, spread: 0.01, dmg: 3 } },
 ];
 const DEF_FTR = { speed: 250, turn: 1.0, rate: 22, spread: 0.013, dmg: 3 };
 
@@ -1228,7 +1261,23 @@ const P = {
   alive: true, boost: false, pendYaw: 0, pendPitch: 0, kx: 0, ky: 0, flareCool: 0,
   shake: 0, dmgFlash: 0, locked: false, critical: false, detected: false, underFire: 0,
   overdrive: false, cloaked: false, shielded: false, shieldHit: 0,
+  rollT: 0, rollCd: 0, rollDir: 1, spin: 0, brake: false, hardLock: false,
 };
+// Maniobras: tonel evasivo (X) y freno aerodinámico (Z, mantener)
+const ROLL_T = 0.85, ROLL_CD = 6;
+let skimT = 0;
+function barrelRoll() {
+  if (state !== 'play' || !P.alive || P.submerged || TACX.cine) return;
+  if (P.rollCd > 0) { Sfx.beep(170, 0.12, 'square', 0.06); return; }
+  P.rollT = ROLL_T; P.rollCd = ROLL_CD;
+  P.rollDir = P.kx > 0.1 ? 1 : P.kx < -0.1 ? -1 : P.pendYaw < 0 ? 1 : P.pendYaw > 0 ? -1 : (Math.random() < 0.5 ? -1 : 1);
+  Sfx.whoosh(); Sfx.servo(); P.shake = Math.max(P.shake, 0.4); fovPunch = Math.max(fovPunch, 6);
+  // Los interceptores cercanos pueden perder el blanco
+  let n = 0;
+  for (const m of interceptors) if (m.alive && m.target === 'P' && m.pos.distanceTo(P.pos) < 1400 && Math.random() < 0.6) { m.target = null; n++; }
+  msg(n ? `TONEL · ${n} INTERCEPTOR${n > 1 ? 'ES' : ''} SIN BLANCO` : 'TONEL EVASIVO', COL.G, 1.6);
+  if (n) addCredits(15 * n, 'ESQUIVA');
+}
 const AB = { charges: 0, active: 0, cd: 0 };   // habilidad especial
 let timeScale = 1;
 const keys = {};
@@ -1403,7 +1452,9 @@ function launchSortie(quick = false) {
   M.arsenal--; M.sortie++;
   Object.assign(P, { yaw: 0, pitch: 0, roll: 0, speed: 200, fuel: FUEL, hp: 100, flares: mtFlares(), alive: true, boost: false,
     pendYaw: 0, pendPitch: 0, kx: 0, ky: 0, flareCool: 0, shake: 0, dmgFlash: 0, locked: false, critical: false, detected: true,
-    underFire: 0, overdrive: false, cloaked: false, shielded: false, shieldHit: 0, overhead: false, submerged: false, surfaceT: 0, tv: false });
+    underFire: 0, overdrive: false, cloaked: false, shielded: false, shieldHit: 0, overhead: false, submerged: false, surfaceT: 0, tv: false,
+    rollT: 0, rollCd: 0, rollDir: 1, spin: 0, brake: false, hardLock: false });
+  skimT = 0;
   P.acc.set(0, 0, 0);
   missionT = 0; endT = 0; endShip = null; timeScale = 1; impactInfo = null; targetHold = 0; endReason = '';
   for (const b of bullets) b.alive = false;
@@ -1689,7 +1740,7 @@ function updateMissileModel(dt) {
   missileModel.visible = show;
   if (!show) return;
   missileModel.position.copy(P.pos);
-  missileModel.rotation.set(P.pitch, P.yaw, P.roll, 'YXZ');
+  missileModel.rotation.set(P.pitch, P.yaw, P.roll + P.spin, 'YXZ');
   const ud = missileModel.userData;
   const lit = state !== 'intro' || ignited;
   ud.flame.visible = lit && !P.cloaked; ud.core.visible = lit && !P.cloaked;
@@ -3372,7 +3423,8 @@ function updatePlayer(dt, rdt = dt) {
   if (settings.invert) ky = -ky;
   P.kx = approach(P.kx, kx, rdt * 4.5); P.ky = approach(P.ky, ky, rdt * 4.5);
   const glide = P.fuel <= 0;
-  const tm = (glide ? 0.6 : 1) * (P.overdrive ? 0.8 : 1);
+  P.brake = key('KeyZ') && !glide && !P.overdrive && !P.submerged && !P.tv;
+  const tm = (glide ? 0.6 : 1) * (P.overdrive ? 0.8 : 1) * (P.brake ? 1.45 : 1);
   const my = MAX_YAW * tm * rdt, mp = MAX_PITCH * tm * rdt;
   const mYaw = clamp(P.pendYaw, -my, my); P.pendYaw -= mYaw;
   const mPit = clamp(P.pendPitch, -mp, mp); P.pendPitch -= mPit;
@@ -3387,6 +3439,10 @@ function updatePlayer(dt, rdt = dt) {
   const off = P.fwd.angleTo(_a);
   const wasLocked = P.locked;
   P.locked = !!target && !target.dead && off < 0.2 && dist < 3500;
+  // Fijado terminal: muy cerca y apuntando al blanco
+  const hard = P.locked && dist < HARD_LOCK && state === 'play';
+  if (hard && !P.hardLock) { Sfx.lockOn(); lockT = 0.25; }
+  P.hardLock = hard;
   if (P.locked && !wasLocked) { Sfx.lockTone(); setTimeout(() => Sfx.lockTone(), 90); }
   const idle = Math.abs(P.kx) < 0.1 && Math.abs(P.ky) < 0.1 && Math.abs(P.pendYaw) < 0.003 && Math.abs(P.pendPitch) < 0.003;
   if (P.locked && idle) {
@@ -3409,9 +3465,9 @@ function updatePlayer(dt, rdt = dt) {
   P.roll = lerp(P.roll, rollT, 1 - Math.exp(-rdt * 4));
 
   // Velocidad y combustible
-  P.boost = !glide && !P.overdrive && (key('ShiftLeft') || key('ShiftRight') || mouseBoost);
+  P.boost = !glide && !P.overdrive && !P.brake && (key('ShiftLeft') || key('ShiftRight') || mouseBoost);
   const dive = Math.max(0, -Math.sin(P.pitch)) * 170;     // en picado la gravedad te acelera
-  const tgt = P.submerged ? 165 : P.overdrive ? (MT.id === 'hiper' ? HYPER_SPEED : OVERDRIVE_SPEED) : (glide ? 130 : P.boost ? BOOST_SPEED : BASE_SPEED) + dive;
+  const tgt = P.submerged ? 165 : P.overdrive ? (MT.id === 'hiper' ? HYPER_SPEED : OVERDRIVE_SPEED) : (glide ? 130 : P.boost ? BOOST_SPEED : P.brake ? BASE_SPEED * 0.62 : BASE_SPEED) + dive;
   P.speed = approach(P.speed, tgt, (P.overdrive ? (MT.id === 'hiper' ? 1100 : 420) : glide ? 9 : 70) * dt);
   if (!glide && !P.overdrive) {
     P.fuel = Math.max(0, P.fuel - dt * (P.boost ? 2.6 : 1));
@@ -3422,6 +3478,16 @@ function updatePlayer(dt, rdt = dt) {
   forwardOf(P.yaw, P.pitch, P.fwd);
   P.vel.copy(P.fwd).multiplyScalar(P.speed);
   P.pos.addScaledVector(P.vel, dt);
+  // Tonel: desplazamiento lateral en arco y giro completo sobre el eje (solo visual)
+  P.rollCd = Math.max(0, P.rollCd - rdt);
+  if (P.rollT > 0) {
+    P.rollT = Math.max(0, P.rollT - rdt);
+    const k = 1 - P.rollT / ROLL_T;
+    _b.crossVectors(P.fwd, UPV); if (_b.lengthSq() > 1e-6) P.pos.addScaledVector(_b.normalize(), P.rollDir * Math.sin(k * Math.PI) * 42 * dt);
+    P.spin = P.rollT > 0 ? -P.rollDir * Math.PI * 2 * smooth(k) : 0;
+  } else P.spin = 0;
+  // Vuelo rasante: créditos por cada 4 s seguidos a menos de 15 m
+  if (state === 'play' && !P.submerged && P.pos.y < 15) { skimT += dt; if (skimT >= 4) { skimT = 0; addCredits(5, 'RASANTE'); } } else skimT = 0;
   // Viento: deriva lateral y rachas que zarandean el misil
   if (!P.submerged) {
     P.pos.addScaledVector(WX.windV, dt * (0.35 + WX.gust * 0.5));
@@ -3559,7 +3625,7 @@ function updateDefenses(dt) {
       }
       if (c.firing) {
         // Vuelo rasante: el reflejo del mar (multitrayecto) degrada la puntería del radar de tiro
-        const spread = cfg.spread * (P.pos.y < RADAR_ALT ? 1.6 : 1) * (P.cloaked ? 2 : 1) * (own('furtivo') ? 1.25 : 1);
+        const spread = cfg.spread * (P.pos.y < RADAR_ALT ? 1.6 : 1) * (P.cloaked ? 2 : 1) * (own('furtivo') ? 1.25 : 1) * (P.rollT > 0 ? 2.4 : 1);
         c.acc += dt * cfg.rate;
         while (c.acc >= 1) {
           c.acc -= 1;
@@ -3584,7 +3650,7 @@ function updateDefenses(dt) {
     }
   }
   if (active) {
-    if (anyDet !== wasDetected) msg(anyDet ? 'RADAR ENEMIGO: DETECTADO' : 'FUERA DEL RADAR ENEMIGO', anyDet ? COL.R : COL.G, 2);
+    if (anyDet !== wasDetected) { msg(anyDet ? 'RADAR ENEMIGO: DETECTADO' : 'FUERA DEL RADAR ENEMIGO', anyDet ? COL.R : COL.G, 2); if (state === 'play') Sfx.detected(anyDet); }
     wasDetected = anyDet;
     P.detected = anyDet;
     P.overhead = over;
@@ -3602,7 +3668,7 @@ function launchSam(s) {
   interceptors.push({ mesh, pos, prev: pos.clone(), dir, vel: new V3(), speed: 40, age: 0, target: 'P', alive: true, smokeT: 0,
     maxSpeed: LV.samCfg.speed, turn: LV.samCfg.turn });
   for (let i = 0; i < 12; i++) smoke.spawn(pos, randDir().multiplyScalar(rand(4, 14)).add(_e2.set(0, 4, 0)), rand(2, 3.5), 3, 9, 0xe0e0e0, 0x8a8a8a, 1, -1);
-  Sfx.launchFar(s.dist, panOf(pos));
+  Sfx.launchFar(s.dist, panOf(pos)); Sfx.samLaunch();
   msg('¡LANZAMIENTO SAM DETECTADO!', COL.R, 2.2);
 }
 
@@ -3619,7 +3685,7 @@ function updateInterceptors(dt) {
       const d = _a.length();
       const off = m.dir.angleTo(_a);
       if (m.age > 2.6 && off > 1.35) {
-        if (m.target === 'P') msg('INTERCEPTOR EVADIDO', COL.G, 2);
+        if (m.target === 'P' && state === 'play') { msg('INTERCEPTOR EVADIDO', COL.G, 2); addCredits(20, 'ESQUIVA'); }
         m.target = null;
       } else {
         const tgo = d / Math.max(150, m.speed);
@@ -3694,7 +3760,7 @@ function updateBullets(dt) {
         if (state === 'play') msg(b.cause.includes('caza') ? '¡IMPACTOS DE CAÑÓN!' : '¡IMPACTOS DE CIWS!', COL.R, 1.2);
         continue;
       }
-      if (dmin < 40) P.underFire = 0.6;
+      if (dmin < 40) { P.underFire = 0.6; if (snapT <= 0 && state === 'play') { Sfx.bulletSnap(panOf(b.pos)); snapT = rand(0.05, 0.14); } }
     }
     b.pos.addScaledVector(b.vel, dt);
     b.life -= dt;
@@ -3757,7 +3823,7 @@ function updateFighters(dt) {
       s.launchCool = rand(7, 10);
       const fwd = new V3(Math.sin(s.heading), 0.28, Math.cos(s.heading));
       spawnFighter(s.group.localToWorld(new V3(-s.B * 0.15, s.deckY + 3, s.L * 0.2)), fwd, 110, 'climb');
-      msg('¡CAZA DESPEGANDO DEL PORTAAVIONES!', COL.R, 2.2);
+      msg('¡CAZA DESPEGANDO DEL PORTAAVIONES!', COL.R, 2.2); Sfx.fighterAlert();
     }
   }
   for (const f of fighters) {
@@ -3770,7 +3836,7 @@ function updateFighters(dt) {
     if (f.mode === 'climb') { des.y = 0.35; des.normalize(); if (f.t > 3) f.mode = 'patrol'; }
     else {
       const canSee = playing && !P.cloaked && !P.submerged && !(f.jam > 0) && (P.detected || d < 2500);
-      if (f.mode === 'patrol' && canSee && d < 7000) { f.mode = 'attack'; if (d < 4000) msg('¡CAZA ENEMIGO ATACANDO!', COL.R, 2); }
+      if (f.mode === 'patrol' && canSee && d < 7000) { f.mode = 'attack'; if (d < 4000) { msg('¡CAZA ENEMIGO ATACANDO!', COL.R, 2); Sfx.fighterAlert(); } }
       if (f.mode !== 'patrol' && !canSee) f.mode = 'patrol';
       if (f.mode === 'patrol') {
         f.orbitA += dt * 0.12;
@@ -3781,7 +3847,7 @@ function updateFighters(dt) {
         des.copy(P.pos).addScaledVector(P.vel, d / (BULLET_SPEED + 150)).sub(f.pos).normalize();
         const off = f.dir.angleTo(toP);
         f.cool -= dt;
-        if (d < 1150 && d > 90 && off < 0.14 && f.cool <= 0) { f.burst = rand(0.5, 0.9); f.cool = rand(1.6, 2.4); }
+        if (d < 1150 && d > 90 && off < 0.14 && f.cool <= 0) { f.burst = rand(0.5, 0.9); f.cool = rand(1.6, 2.4); if (playing) Sfx.gunsAlert(); }
         if (d < 140 || (off > 1.6 && d < 600)) { f.mode = 'extend'; f.ext = rand(2.5, 3.5); f.burst = 0; }
       } else if (f.mode === 'extend') {
         des.y = Math.max(des.y, 0.05); des.normalize();
@@ -3793,7 +3859,8 @@ function updateFighters(dt) {
       f.burst -= dt; f.acc += dt * cfg.rate;
       while (f.acc >= 1) {
         f.acc -= 1;
-        _dir.copy(f.dir); _dir.x += gauss() * cfg.spread; _dir.y += gauss() * cfg.spread; _dir.z += gauss() * cfg.spread; _dir.normalize();
+        const fs = cfg.spread * (P.rollT > 0 ? 2.4 : 1);
+        _dir.copy(f.dir); _dir.x += gauss() * fs; _dir.y += gauss() * fs; _dir.z += gauss() * fs; _dir.normalize();
         fireBullet(_b.copy(f.pos).addScaledVector(f.dir, 10), _dir.multiplyScalar(BULLET_SPEED).add(f.vel), cfg.dmg, 'Derribado por el cañón de un caza.');
       }
     }
@@ -3895,7 +3962,11 @@ function updateStrikes(dt) {
     st.t += dt;
     if (st.kind === 'prec') updatePrecision(st, dt);
     else if (st.kind === 'alto') updateHighBomb(st, dt);
-    else updateNukeStrike(st, dt);
+    else {
+      const left = Math.ceil((st.T || 9) - st.t);
+      if (left !== st.lastN && left > 0 && left <= 9 && state === 'play') { st.lastN = left; Sfx.nukeCount(left); }
+      updateNukeStrike(st, dt);
+    }
   }
   strikes = strikes.filter((st) => {
     if (!st.done) return true;
@@ -4452,7 +4523,7 @@ function fpPose(dt, outPos, outQ) {
   const t = performance.now() / 1000;
   const wob = 0.0022 * (Math.sin(t * 0.73) + 0.6 * Math.sin(t * 1.91 + 1.3));
   const thr = P.alive && P.fuel > 0 ? 0.35 + (P.boost ? 0.45 : 0) + (P.overdrive ? 0.8 : 0) : 0.1, bz = 0.0011 * thr;
-  _eul.set(P.pitch + c.pr * 0.05 + wob * 0.6 + rand(-bz, bz), P.yaw + c.yr * 0.085 + wob + rand(-bz, bz), c.roll);
+  _eul.set(P.pitch + c.pr * 0.05 + wob * 0.6 + rand(-bz, bz), P.yaw + c.yr * 0.085 + wob + rand(-bz, bz), c.roll + P.spin);
   outQ.setFromEuler(_eul);
   outPos.copy(P.pos);
 }
@@ -4638,6 +4709,9 @@ function updateEnv() {
   }
 }
 
+const HARD_LOCK = 1500;
+let lockT = 0;
+let droneK = -1, waveT = 0, ftrT = 0, flakT = 0, snapT = 0;
 let warnT = 0, boltT = 6, bolt = 0, seekT = 0, altT = 0, fuelT = 0, hpT = 0, chatT = 2, wasBoost = false, pingT = 1.5, lastTgt = null;
 // Interferencias del enlace de vídeo del misil (solo en 1ª persona)
 let glitchT = 3, glitchBurst = 0, glitchAmp = 0, glitchLvl = 0;
@@ -4663,9 +4737,29 @@ function updateAudio(dt) {
   const flying = state === 'play' && P.alive;
   const engineOn = flying || (state === 'intro' && ignited);
   Sfx.setEngine(engineOn ? (timeScale < 1 ? 0.6 : 1) : 0, flying && (P.boost || P.overdrive));
-  Sfx.setWind(flying ? clamp((P.speed - 100) / 260, 0, 1) : 0);
+  Sfx.setWind(flying ? clamp((P.speed - 100) / 260, 0, 1) : 0, P.pos.y);
+  // Pasadas: crestas de ola a ras del agua y buques que quedan atrás
+  if (flying && P.speed > 160) {
+    const v = clamp((P.speed - 160) / 300, 0, 1);
+    if (P.pos.y < 30) { waveT -= dt; if (waveT <= 0) { Sfx.passBy(rand(-0.8, 0.8), (1 - P.pos.y / 30) * (0.5 + 0.5 * v)); waveT = lerp(0.8, 0.22, v) * rand(0.6, 1.4); } }
+    for (const sh of ships) {
+      if (sh.dead) continue;
+      const d = sh.group.position.distanceTo(P.pos);
+      if (sh.pbT > 0) sh.pbT -= dt;
+      else if (d < Math.max(90, sh.L * 0.9) + 40) { sh.pbT = 2.5; Sfx.passBy(panOf(sh.group.position), 1, true); }
+    }
+  }
   // Dron de aproximación: más agudo y más potente cuanto más cerca del blanco
-  Sfx.setDrone(state === 'play' && P.alive && target ? clamp(1 - P.pos.distanceTo(targetAimPoint(_e1)) / 6000, 0, 1) : -1);
+  // Dron: cercanía al objetivo vivo más próximo (no al blanco marcado), suavizada para que nunca salte
+  {
+    let dn = Infinity;
+    for (const sh of ships) if (sh.obj && !sh.dead) dn = Math.min(dn, sh.group.position.distanceTo(P.pos) - sh.L * 0.4);
+    if (dn === Infinity) for (const sh of ships) if (!sh.dead) dn = Math.min(dn, sh.group.position.distanceTo(P.pos) - sh.L * 0.4);
+    const on = state === 'play' && P.alive && dn < Infinity;
+    if (on) droneK = droneK < 0 ? clamp(1 - dn / 6000, 0, 1) : lerp(droneK, clamp(1 - dn / 6000, 0, 1), 1 - Math.exp(-dt * 2.5));
+    else droneK = -1;
+    Sfx.setDrone(droneK);
+  }
   let noise = 0;
   if (state === 'lost') noise = endT < 0.12 ? 0.3 : Math.min(1, 0.4 + endT * 0.8);
   const gl = updateGlitch(dt, flying);
@@ -4674,7 +4768,7 @@ function updateAudio(dt) {
   if (flying) {
     if (!settings.third && target) {                      // buscador: pitido cada vez más rápido al acercarte
       const d = P.pos.distanceTo(targetAimPoint(_e1));
-      if (d < 5000) { seekT -= dt; if (seekT <= 0) { const r = 1 - d / 5000; Sfx.seeker(r); seekT = lerp(0.9, 0.07, r * r); } }
+      if (d < 5000 && !P.hardLock) { seekT -= dt; if (seekT <= 0) { const r = 1 - d / 5000; Sfx.seeker(r); seekT = lerp(0.9, 0.07, r * r); } }
     }
     if (P.pos.y < 12) { altT -= dt; if (altT <= 0) { Sfx.altWarn(); altT = 1.2; } } else altT = 0;
     if (P.fuel > 0 && P.fuel < 8) { fuelT -= dt; if (fuelT <= 0) { Sfx.fuelWarn(); fuelT = 1.6; } }
@@ -4685,6 +4779,15 @@ function updateAudio(dt) {
     if (target !== lastTgt) { if (lastTgt && target) Sfx.iff(); lastTgt = target; }         // cambio de blanco
   }
   wasBoost = flying && P.boost;
+  snapT -= dt;
+  if (flying && P.hardLock) { lockT -= dt; if (lockT <= 0) { Sfx.lockTone(); lockT = 0.11; } }
+  // Caza cerca (barrido de su radar de tiro) y fuego antiaéreo
+  if (flying) {
+    let fd = Infinity;
+    for (const f of fighters) if (f.alive && f.mode === 'attack') fd = Math.min(fd, f.pos.distanceTo(P.pos));
+    if (fd < 2000) { ftrT -= dt; if (ftrT <= 0) { const r = 1 - fd / 2000; Sfx.ftrWarn(r); ftrT = lerp(1.1, 0.3, r); } } else ftrT = 0;
+    if (P.underFire > 0) { flakT -= dt; if (flakT <= 0) { Sfx.flakWarn(); flakT = 1.4; } } else flakT = 0;
+  }
   // Alarma de misil entrante
   let dmin = Infinity;
   if (flying) for (const m of interceptors) if (m.alive && m.target === 'P') dmin = Math.min(dmin, m.pos.distanceTo(P.pos));
@@ -4965,12 +5068,24 @@ function drawHUD() {
     hc.restore(); return;
   }
   if (state === 'play' && nukeHold > 0) {           // cuenta atrás de la detonación nuclear
-    const f = clamp(nukeHold / NUKE_HOLD, 0, 1), left = Math.max(0, NUKE_HOLD - nukeHold), bw = 320 * u, by = stackY + 26 * u;
-    stackY += 76 * u;
-    if (blink(2 + f * 10) || f > 0.9) T('☢ DETONACIÓN NUCLEAR ☢', cx, by - 26 * u, 'center', R, 18);
-    setC(R); hc.strokeRect(cx - bw / 2, by - 8 * u, bw, 16 * u);
-    for (let i = 0; i < 20; i++) if (i / 20 < f) hc.fillRect(cx - bw / 2 + i * bw / 20 + 2 * u, by - 5 * u, bw / 20 - 4 * u, 10 * u);
-    T(`${left.toFixed(1)} s · SUELTA [E] PARA ABORTAR`, cx, by + 24 * u, 'center', R, 12);
+    // Anillo alrededor de la mira que se completa: 5 sectores (uno por segundo) que se rellenan en sentido horario
+    const f = clamp(nukeHold / NUKE_HOLD, 0, 1), rr = 58 * u, a0 = -Math.PI / 2, gap = 0.07;
+    hc.save();
+    hc.lineCap = 'butt';
+    for (let i = 0; i < NUKE_HOLD; i++) {
+      const s0 = a0 + (i / NUKE_HOLD) * Math.PI * 2 + gap, s1 = a0 + ((i + 1) / NUKE_HOLD) * Math.PI * 2 - gap;
+      setC(R); hc.globalAlpha = 0.25; hc.lineWidth = 7 * u; hc.beginPath(); hc.arc(cx, cy, rr, s0, s1); hc.stroke();
+      const fi = clamp(f * NUKE_HOLD - i, 0, 1);
+      if (fi > 0) { hc.globalAlpha = 1; hc.beginPath(); hc.arc(cx, cy, rr, s0, s0 + (s1 - s0) * fi); hc.stroke(); }
+    }
+    hc.globalAlpha = 0.6 + 0.4 * (blink(2 + f * 12) ? 1 : 0); hc.lineWidth = 1.5 * u;
+    hc.beginPath(); hc.arc(cx, cy, rr + 9 * u, 0, Math.PI * 2); hc.stroke();
+    const ha = a0 + f * Math.PI * 2;                                   // aguja del barrido
+    hc.beginPath(); hc.moveTo(cx + Math.cos(ha) * (rr - 8 * u), cy + Math.sin(ha) * (rr - 8 * u)); hc.lineTo(cx + Math.cos(ha) * (rr + 14 * u), cy + Math.sin(ha) * (rr + 14 * u)); hc.stroke();
+    hc.restore();
+    T('☢', cx, cy - rr - 22 * u, 'center', R, 18);
+    if (blink(2 + f * 10) || f > 0.9) T('DETONACIÓN NUCLEAR · SUELTA [E] PARA ABORTAR', cx, stackY, 'center', R, 13);
+    stackY += 26 * u;
     hc.globalAlpha = 0.12 + 0.25 * f * (blink(6 + f * 12) ? 1 : 0.3); setC(R); hc.lineWidth = 10 * u; hc.strokeRect(0, 0, W, H);
     hc.globalAlpha = 1; hc.lineWidth = Math.max(1, 1.5 * u);
   }
@@ -5105,7 +5220,7 @@ function drawHUD() {
     const c = P.overdrive || P.boost ? A : G;
     setC(c); hc.strokeRect(lx - 46 * u, cy - 15 * u, 92 * u, 30 * u);
     T(String(Math.round(P.speed)), lx - 6 * u, cy, 'center', c, 19); T('m/s', lx + 40 * u, cy + 7 * u, 'right', FAINT, 9);
-    const st = P.overdrive ? 'SOBREIMPULSO' : P.boost ? 'POSTCOMBUSTIÓN' : P.fuel <= 0 ? 'PLANEO' : P.pitch < -0.35 ? 'PICADO' : '';
+    const st = P.overdrive ? 'SOBREIMPULSO' : P.boost ? 'POSTCOMBUSTIÓN' : P.brake ? 'FRENO' : P.fuel <= 0 ? 'PLANEO' : P.pitch < -0.35 ? 'PICADO' : '';
     if (st) T(st, lx, cy + 27 * u, 'center', A, 11);
   }
   {
@@ -5180,6 +5295,7 @@ function drawHUD() {
       const f = AB.active > 0 ? AB.active / ab.dur : AB.cd > 0 ? 1 - AB.cd / ab.cd : 0;
       slots.push({ key: 'E', ico: ICON[MT.id] || '◆', name: ab.name, n: AB.charges, st, f, big: true });
     }
+    slots.push({ key: 'X', ico: '↻', name: 'TONEL', n: '', st: P.rollT > 0 ? 'active' : P.rollCd > 0 ? 'cd' : 'ready', f: P.rollCd > 0 ? 1 - P.rollCd / ROLL_CD : 0, lab: P.rollCd > 0 && P.rollT <= 0 ? `${P.rollCd.toFixed(1)} s` : '' });
     const tid = equippedTac();
     if (tid) slots.push({ key: 'Q', ico: UPG_BY[tid].ico, name: UPG_BY[tid].name, n: '', st: TACX.used ? 'empty' : 'ready' });
     const SICO = { prec: '✈', alto: '⇊', nuke: '☢' };
@@ -5188,7 +5304,7 @@ function drawHUD() {
       if (n <= 0 && !busy) continue;                        // solo lo que puedes usar
       slots.push({ key: SUP[k].key, ico: SICO[k], name: SUP[k].name, n, st: busy ? 'active' : k === 'nuke' ? 'nuke' : 'ready' });
     }
-    const sp = 78 * u, s = 54 * u, y = H - 66 * u, x0 = cx - (slots.length - 1) * sp / 2;
+    const sp = 84 * u, s = 54 * u, y = H - 66 * u, x0 = cx - (slots.length - 1) * sp / 2;
     slots.forEach((sl, i) => {
       const x = x0 + i * sp;
       const c = sl.st === 'active' ? A : sl.st === 'hot' ? (blink(4) ? A : G) : sl.st === 'nuke' ? R : sl.st === 'empty' ? DIM : sl.st === 'cd' ? FAINT : G;
@@ -5199,8 +5315,8 @@ function drawHUD() {
       T(sl.key, x - s / 2 + 5 * u, y - s / 2 + 8 * u, 'left', c, 10);
       T(sl.ico, x, y + 1 * u, 'center', c, 22);
       if (sl.n !== '') T(String(sl.n), x + s / 2 - 5 * u, y + s / 2 - 8 * u, 'right', c, 11);
-      const nm = sl.name.length > 13 ? sl.name.slice(0, 12) + '.' : sl.name;
-      T(sl.st === 'cd' ? `${AB.cd.toFixed(1)} s` : sl.st === 'active' && sl.key === 'E' ? `${AB.active.toFixed(1)} s` : nm, x, y + s / 2 + 11 * u, 'center', c, 9);
+      const nm = sl.name.length > 11 ? sl.name.slice(0, 10) + '.' : sl.name;
+      T(sl.lab ? sl.lab : sl.st === 'cd' ? `${AB.cd.toFixed(1)} s` : sl.st === 'active' && sl.key === 'E' ? `${AB.active.toFixed(1)} s` : nm, x, y + s / 2 + 11 * u, 'center', c, 9);
     });
     // Efectos activos, encima de la barra
     const st = [];
@@ -5239,14 +5355,28 @@ function drawHUD() {
   // Blanco: corchetes en pantalla + franja de aproximación (abajo a la derecha)
   if (target && !target.dead) {
     const tp = targetAimPoint(new V3()), dist = tp.distanceTo(P.pos);
-    const ts = toScr(tp), c = P.locked ? A : G;
+    const ts = toScr(tp), c = P.hardLock ? R : P.locked ? A : G;
     const pips = '■'.repeat(target.hp) + '□'.repeat(target.maxHp - target.hp);
     if (ts.on) {
       const f = (H / 2) / Math.tan(fovR / 2);
       const half = clamp(target.L / dist * f * 0.5, 16 * u, 260 * u), hh = Math.max(12 * u, half * 0.45);
       setC(c); brackets(ts.x, ts.y, half, hh, 10 * u);
       T(half > 40 * u ? `${target.name} ${pips}` : pips, ts.x, ts.y - hh - 10 * u, 'center', c, half > 40 * u ? 12 : 10);   // el nombre completo está en la franja
-      if (P.locked) {
+      if (P.hardLock) {
+        // Mirilla de fijado: círculo con marcas, cruz con hueco, corchetes que giran y "FIJADO"
+        const r0 = clamp(half * 0.55, 26 * u, 90 * u), sp = now * 1.6;
+        setC(R); hc.lineWidth = Math.max(1.5, 2 * u);
+        hc.beginPath(); hc.arc(ts.x, ts.y, r0, 0, Math.PI * 2); hc.stroke();
+        for (let i = 0; i < 4; i++) {
+          const a = i * Math.PI / 2;
+          line(ts.x + Math.cos(a) * r0 * 0.35, ts.y + Math.sin(a) * r0 * 0.35, ts.x + Math.cos(a) * (r0 + 12 * u), ts.y + Math.sin(a) * (r0 + 12 * u));
+          const b = a + Math.PI / 4 + sp;
+          hc.beginPath(); hc.arc(ts.x, ts.y, r0 + 7 * u, b - 0.22, b + 0.22); hc.stroke();
+        }
+        hc.beginPath(); hc.arc(ts.x, ts.y, 2.5 * u, 0, Math.PI * 2); hc.fill();
+        hc.lineWidth = Math.max(1, 1.5 * u);
+        if (blink(4)) T('◆ FIJADO ◆', ts.x, ts.y + r0 + 24 * u, 'center', R, 14);
+      } else if (P.locked) {
         setC(A); const k = 7 * u;
         hc.beginPath(); hc.moveTo(ts.x, ts.y - k); hc.lineTo(ts.x + k, ts.y); hc.lineTo(ts.x, ts.y + k); hc.lineTo(ts.x - k, ts.y); hc.closePath(); hc.stroke();
       }
@@ -5258,7 +5388,7 @@ function drawHUD() {
     const w = 270 * u, x1 = W - 34 * u, x0 = x1 - w, y = H - 62 * u, X = (d) => x1 - clamp(d / maxR, 0, 1) * w;
     panel(x0 - 12 * u, y - 44 * u, w + 24 * u, 82 * u);
     T(`${target.name}${target.obj ? '' : ' (ESCOLTA)'} ${pips}`, x0, y - 30 * u, 'left', c, 11);
-    T(P.locked ? '◆ FIJADO' : 'BUSCANDO', x1, y - 30 * u, 'right', c, 11);
+    T(P.hardLock ? '◆ FIJADO · TERMINAL' : P.locked ? '◆ BLANCO' : 'BUSCANDO', x1, y - 30 * u, 'right', c, 11);
     hc.save(); hc.shadowBlur = 0;
     hc.fillStyle = 'rgba(124,255,107,0.12)'; hc.fillRect(x0, y - 6 * u, w, 12 * u);
     if (samR) { hc.fillStyle = 'rgba(255,80,64,0.2)'; hc.fillRect(X(samR), y - 6 * u, X(600) - X(samR), 12 * u); }
@@ -5918,6 +6048,7 @@ addEventListener('keydown', (e) => {
       else if (e.code === 'Space' || e.code === 'KeyF') dropFlares();
       else if (e.code === 'KeyE') useAbility();
       else if (e.code === 'KeyQ') activateTac();
+      else if (e.code === 'KeyX') barrelRoll();
       else if (e.code === 'Tab') cycleTarget();
       else if (dg && Number(dg[2]) <= 3) callSupport(SUP_KEYS[Number(dg[2]) - 1]);
       break;

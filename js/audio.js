@@ -10,6 +10,18 @@
 const Sfx = (() => {
   let ctx = null, master = null, rev = null, noiseBuf = null, brownBuf = null, cine = null;
   let engine = null, gun = null, stat = null, wind = null, drone = null;
+  // Jerarquía de la mezcla: 1) dron, 2) motor y velocidad, 3) efectos. Las alarmas van aparte para oírse siempre.
+  let droneBus = null, engBus = null, fxBus = null, alertBus = null;
+  const BUS = { drone: 1.45, eng: 0.9, fx: 0.62, alert: 2.4 };
+  let dipD = null, dipE = null, lastDip = 0;
+  // Las alarmas salen por su propio limitador (no pasan por el compresor que satura el dron)
+  // y, al sonar, apartan un instante el dron y el motor para que se entiendan
+  const AL = (o = {}) => { alertDip(); return Object.assign({ bus: alertBus }, o); };
+  function alertDip() {
+    if (!ctx || !dipD) return;
+    const t = now(); if (t - lastDip < 0.05) return; lastDip = t;
+    for (const [g, lv] of [[dipD, 0.45], [dipE, 0.6]]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(lv, t, 0.02); g.gain.setTargetAtTime(1, t + 0.35, 0.18); }
+  }
   let muted = false;
   const buf = {}, user = {};
   const now = () => ctx.currentTime;
@@ -64,6 +76,14 @@ const Sfx = (() => {
     const lim = ctx.createDynamicsCompressor();
     lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.12;
     master.connect(glue).connect(lim).connect(ctx.destination);
+    const mk = (v) => { const g = ctx.createGain(); g.gain.value = v; g.connect(master); return g; };
+    fxBus = mk(BUS.fx);
+    dipD = mk(1); dipE = mk(1);
+    droneBus = ctx.createGain(); droneBus.gain.value = BUS.drone; droneBus.connect(dipD);
+    engBus = ctx.createGain(); engBus.gain.value = BUS.eng; engBus.connect(dipE);
+    alertBus = ctx.createGain(); alertBus.gain.value = BUS.alert;
+    const aLim = ctx.createDynamicsCompressor(); aLim.threshold.value = -4; aLim.knee.value = 0; aLim.ratio.value = 20; aLim.attack.value = 0.001; aLim.release.value = 0.1;
+    const aOut = ctx.createGain(); aOut.gain.value = 4; alertBus.connect(aOut).connect(aLim).connect(ctx.destination);
     // Envío de reverb compartido
     rev = ctx.createGain(); rev.gain.value = 1;
     const conv = ctx.createConvolver(); conv.buffer = makeImpulse();
@@ -75,7 +95,7 @@ const Sfx = (() => {
     // Motor del misil: rugido de cohete (marrón) saturado, siseo de tobera, crepitar, sub de empuje y silbido
     {
       const g = ctx.createGain(); g.gain.value = 0;
-      const drive = shaper(1.8); drive.connect(g); g.connect(master);
+      const drive = shaper(1.8); drive.connect(g); g.connect(engBus);
       const rs = noiseSrc(true), rl = ctx.createBiquadFilter(); rl.type = 'lowpass'; rl.frequency.value = 700; rl.Q.value = 0.8;
       const rg = ctx.createGain(); rg.gain.value = 1.4; rs.connect(rl).connect(rg).connect(drive);
       // Empuje: ruido marrón muy grave que se siente más que se oye
@@ -94,10 +114,10 @@ const Sfx = (() => {
       const osc2 = ctx.createOscillator(); osc2.type = 'sawtooth'; osc2.frequency.value = 58.7;
       const olp = ctx.createBiquadFilter(); olp.type = 'lowpass'; olp.frequency.value = 260;
       const og = ctx.createGain(); og.gain.value = 0;
-      osc.connect(olp); osc2.connect(olp); olp.connect(shaper(2.5)).connect(og).connect(master);
+      osc.connect(olp); osc2.connect(olp); olp.connect(shaper(2.5)).connect(og).connect(engBus);
       osc2.start();
       const wh = ctx.createOscillator(); wh.type = 'sine'; wh.frequency.value = 1150;
-      const whg = ctx.createGain(); whg.gain.value = 0; wh.connect(whg).connect(master);
+      const whg = ctx.createGain(); whg.gain.value = 0; wh.connect(whg).connect(engBus);
       for (const n of [rs, hs, cs, clfo, osc, wh]) n.start();
       engine = { g, rl, hb, osc, osc2, og, wh, whg, clfo, uSrc: null, uG: null };
     }
@@ -107,9 +127,31 @@ const Sfx = (() => {
       const n2 = noiseSrc(true), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 400;
       const g2 = ctx.createGain(); g2.gain.value = 1.4;
       const g = ctx.createGain(); g.gain.value = 0;
-      n.connect(bp).connect(g); n2.connect(lp).connect(g2).connect(g); g.connect(master);
+      n.connect(bp).connect(g); n2.connect(lp).connect(g2).connect(g); g.connect(engBus);
       n.start(); n2.start();
-      wind = { bp, g, uSrc: null, uG: null };
+      // Sensación de velocidad: aire desgarrado agudo con golpeteo irregular, silbido aerodinámico y el mar rugiendo debajo
+      const rn = noiseSrc(), rhp = ctx.createBiquadFilter(); rhp.type = 'highpass'; rhp.frequency.value = 1800;
+      const rbp = ctx.createBiquadFilter(); rbp.type = 'peaking'; rbp.frequency.value = 4000; rbp.Q.value = 1.2; rbp.gain.value = 8;
+      const ram = ctx.createGain(); ram.gain.value = 0.7;
+      const rg = ctx.createGain(); rg.gain.value = 0;
+      rn.connect(rhp).connect(rbp).connect(ram).connect(rg).connect(engBus);
+      const l1 = ctx.createOscillator(); l1.type = 'triangle'; l1.frequency.value = 7;
+      const l2 = ctx.createOscillator(); l2.type = 'sine'; l2.frequency.value = 11.3;
+      const lg1 = ctx.createGain(); lg1.gain.value = 0.18; const lg2 = ctx.createGain(); lg2.gain.value = 0.12;
+      l1.connect(lg1).connect(ram.gain); l2.connect(lg2).connect(ram.gain);
+      const bn = noiseSrc(true), blp = ctx.createBiquadFilter(); blp.type = 'lowpass'; blp.frequency.value = 160; blp.Q.value = 1.5;
+      const bam = ctx.createGain(); bam.gain.value = 0;
+      bn.connect(blp).connect(bam).connect(engBus);                                    // golpeteo grave del fuselaje
+      const bl = ctx.createOscillator(); bl.type = 'square'; bl.frequency.value = 9; const blg = ctx.createGain(); blg.gain.value = 0;
+      bl.connect(blg).connect(bam.gain);
+      const ws = ctx.createOscillator(); ws.type = 'sine'; ws.frequency.value = 1800;
+      const wsg = ctx.createGain(); wsg.gain.value = 0; ws.connect(wsg).connect(engBus);
+      const sn = noiseSrc(true), sbp = ctx.createBiquadFilter(); sbp.type = 'bandpass'; sbp.frequency.value = 380; sbp.Q.value = 0.9;
+      const sg = ctx.createGain(); sg.gain.value = 0; sn.connect(sbp).connect(sg).connect(engBus);
+      const sh = noiseSrc(), shp = ctx.createBiquadFilter(); shp.type = 'bandpass'; shp.frequency.value = 2400; shp.Q.value = 0.5;
+      const shg = ctx.createGain(); shg.gain.value = 0; sh.connect(shp).connect(shg).connect(engBus);   // espuma siseando
+      for (const x of [rn, l1, l2, bn, bl, ws, sn, sh]) x.start();
+      wind = { bp, g, rbp, rg, l1, l2, bam, blg, bl, blp, ws, wsg, sbp, sg, shg, uSrc: null, uG: null };
     }
     // CIWS: ráfaga continua a 75 disparos/s (zumbido rasgado) con golpe grave
     {
@@ -121,7 +163,7 @@ const Sfx = (() => {
       const thl = ctx.createBiquadFilter(); thl.type = 'lowpass'; thl.frequency.value = 180;
       const thg = ctx.createGain(); thg.gain.value = 0.35;
       const g = ctx.createGain(); g.gain.value = 0;
-      n.connect(bp).connect(am).connect(g); th.connect(thl).connect(thg).connect(g); g.connect(master);
+      n.connect(bp).connect(am).connect(g); th.connect(thl).connect(thg).connect(g); g.connect(fxBus);
       const s = ctx.createGain(); s.gain.value = 0.25; g.connect(s).connect(rev);
       n.start(); lfo.start(); th.start();
       gun = { g, uSrc: null, uG: null };
@@ -129,7 +171,7 @@ const Sfx = (() => {
     // Dron de aproximación: base de sub grave y potente + silbido de turbina que sube de tono al acercarse al blanco
     {
       const g = ctx.createGain(); g.gain.value = 0;
-      const sat = shaper(2.2); sat.connect(g); g.connect(master);
+      const sat = shaper(2.2); sat.connect(g); g.connect(droneBus);
       const s = ctx.createGain(); s.gain.value = 0.35; g.connect(s).connect(rev);
       // Base: dos sierras graves desafinadas, sub senoidal y rugido marrón
       const lowLp = ctx.createBiquadFilter(); lowLp.type = 'lowpass'; lowLp.frequency.value = 220; lowLp.Q.value = 1.2; lowLp.connect(sat);
@@ -158,7 +200,7 @@ const Sfx = (() => {
     {
       const n = noiseSrc(), hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 800;
       const g = ctx.createGain(); g.gain.value = 0;
-      n.connect(hp).connect(g).connect(master); n.start();
+      n.connect(hp).connect(g).connect(fxBus); n.start();
       stat = { g };
     }
   }
@@ -189,7 +231,7 @@ const Sfx = (() => {
     const g = ctx.createGain(); g.gain.value = o.vol == null ? 1 : o.vol; link(g);
     let out = g;
     if (o.pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = clampN(o.pan, -1, 1); g.connect(p); out = p; }
-    out.connect(o.bus || master);
+    out.connect(o.bus || fxBus);
     if (o.rv) { const s = ctx.createGain(); s.gain.value = o.rv; out.connect(s).connect(rev); }
     return first;
   }
@@ -247,11 +289,11 @@ const Sfx = (() => {
   }
 
   // Bucle continuo con un sonido propio (motor, viento, CIWS): se crea la primera vez que hace falta
-  function userLoop(obj, slot) {
+  function userLoop(obj, slot, bus) {
     if (obj.uSrc || !has(slot)) return obj.uSrc ? obj : null;
     const s = ctx.createBufferSource(); s.buffer = user[slot][0]; s.loop = true;
     const g = ctx.createGain(); g.gain.value = 0;
-    s.connect(g).connect(master); s.start();
+    s.connect(g).connect(bus || fxBus); s.start();
     obj.uSrc = s; obj.uG = g;
     return obj;
   }
@@ -261,7 +303,7 @@ const Sfx = (() => {
   // ---------------------------------------------------------------
   function setEngine(level, boost) {
     if (!ctx) return;
-    const t = now(), on = ok() ? level : 0, u = userLoop(engine, 'motor_misil');
+    const t = now(), on = ok() ? level : 0, u = userLoop(engine, 'motor_misil', engBus);
     const syn = u ? 0.35 : 1;                           // con motor propio, la síntesis queda solo de cuerpo
     engine.g.gain.setTargetAtTime(on * syn * (boost ? 0.78 : 0.55), t, 0.08);
     engine.rl.frequency.setTargetAtTime(boost ? 1400 : 650, t, 0.15);
@@ -273,11 +315,22 @@ const Sfx = (() => {
     engine.whg.gain.setTargetAtTime(on * (boost ? 0.012 : 0.006), t, 0.2);
     if (u) { u.uG.gain.setTargetAtTime(on * (boost ? 0.95 : 0.75), t, 0.08); u.uSrc.playbackRate.setTargetAtTime(boost ? 1.18 : 1, t, 0.25); }
   }
-  function setWind(v) {
+  // v: velocidad (0–1), alt: altura sobre el mar (m)
+  function setWind(v, alt = 999) {
     if (!ctx) return;
-    const on = ok() ? v : 0, u = userLoop(wind, 'viento');
-    wind.g.gain.setTargetAtTime(on * (u ? 0.04 : 0.11), now(), 0.1);
-    wind.bp.frequency.setTargetAtTime(900 + v * 1500, now(), 0.1);
+    const on = ok() ? v : 0, u = userLoop(wind, 'viento', engBus), t = now(), W = wind;
+    W.g.gain.setTargetAtTime(on * (u ? 0.06 : 0.16), t, 0.1);
+    W.bp.frequency.setTargetAtTime(900 + v * 1500, t, 0.1);
+    const e = on * on;
+    W.rg.gain.setTargetAtTime(0.02 * on + 0.16 * e, t, 0.12);
+    W.rbp.frequency.setTargetAtTime(2800 + 4200 * v, t, 0.15);
+    W.l1.frequency.setTargetAtTime(5 + 15 * v, t, 0.3); W.l2.frequency.setTargetAtTime(8 + 19 * v, t, 0.3);
+    W.bam.gain.setTargetAtTime(0.35 * e, t, 0.15); W.blg.gain.setTargetAtTime(0.3 * e, t, 0.15);
+    W.bl.frequency.setTargetAtTime(6 + 18 * v + Math.random() * 3, t, 0.2); W.blp.frequency.setTargetAtTime(120 + 120 * v, t, 0.2);
+    W.ws.frequency.setTargetAtTime(1500 + 2600 * v, t, 0.2); W.wsg.gain.setTargetAtTime(0.012 * e, t, 0.2);
+    const low = clampN(1 - (alt - 4) / 50, 0, 1) * on;                                   // vuelo rasante: el mar ruge
+    W.sg.gain.setTargetAtTime(2.6 * low * low, t, 0.15); W.sbp.frequency.setTargetAtTime(260 + 300 * v, t, 0.2);
+    W.shg.gain.setTargetAtTime(0.3 * low * low, t, 0.15);
     if (u) { u.uG.gain.setTargetAtTime(on * 0.5, now(), 0.1); u.uSrc.playbackRate.setTargetAtTime(0.85 + v * 0.35, now(), 0.2); }
   }
   function setGun(v) {
@@ -289,9 +342,11 @@ const Sfx = (() => {
   // k: cercanía al blanco (0 = lejos, 1 = encima). Negativo = apagado
   function setDrone(k) {
     if (!ctx) return;
-    const t = now(), on = ok() && k >= 0, c = clampN(k, 0, 1), u = userLoop(drone, 'dron');
+    const t = now(), on = ok() && k >= 0, c = clampN(k, 0, 1), u = userLoop(drone, 'dron', droneBus);
     const e = c * c, tc = 0.12;
     drone.g.gain.setTargetAtTime(on ? (u ? 0.35 : 1) * (0.32 + 0.5 * c + 0.45 * e) : 0, t, 0.15);
+    const pr = on ? c : 0;                                     // cuanto más cerca, más manda el dron
+    fxBus.gain.setTargetAtTime(BUS.fx * (1 - 0.4 * pr), t, 0.25); engBus.gain.setTargetAtTime(BUS.eng * (1 - 0.22 * pr), t, 0.25);
     // La base gana fuerza y sube un poco; el silbido sube de 280 Hz a ~2,6 kHz
     const base = 40 + 18 * e, wf = 700 * Math.pow(4.6, c);
     drone.b1.frequency.setTargetAtTime(base, t, tc); drone.b2.frequency.setTargetAtTime(base * 1.015, t, tc);
@@ -547,30 +602,54 @@ const Sfx = (() => {
   // ---------------------------------------------------------------
   //  Alarmas y aviónica
   // ---------------------------------------------------------------
-  function warn() {                       // misil entrante: tono RWR agudo y rasposo
-    if (!ok()) return;
-    if (usr('alarma_misil', { vol: 0.7 })) return;
-    tone('square', 1050, 1050, 0.1, 0.07, { lp: 4000, atk: 0.002 });
-    tone('square', 1400, 1400, 0.06, 0.05, { delay: 0.035, lp: 4000, atk: 0.002 });
+  // Alarmas al estilo del RWR y la cabina del F/A-18 y el F-14: ondas cuadradas por un altavoz pequeño
+  // (paso banda 300 Hz–3,5 kHz), trinos de dos tonos para los misiles, pulsos secos para los radares.
+  function sq(f, at, len, v, dip = true) {
+    const o = { delay: at, atk: 0.002, lp: 3500, hp: 300 };
+    tone('square', f, 0, v, len, dip ? AL(o) : Object.assign(o, { bus: alertBus }));
   }
-  function lockTone() {
-    if (!ok()) return;
-    if (usr('alarma_fijado', { vol: 0.6 })) return;
-    tone('square', 1320, 1320, 0.06, 0.05, { lp: 5000, atk: 0.002 });
+  // Trino: alterna dos tonos cada "st" segundos durante "dur"
+  function warble(f1, f2, st, dur, v, at = 0) { if (!ok()) return; for (let t = 0, i = 0; t < dur - 0.005; t += st, i++) sq(i % 2 ? f2 : f1, at + t, st * 0.98, v); }
+  function pips(list, v = 0.06) { if (!ok()) return; for (const [f, at, len = 0.06] of list) sq(f, at, len, v); }
+  // Misil en vuelo hacia ti (se repite más rápido cuanto más cerca): trino agudo "di-di-di-di"
+  function warn() { if (!usr('alarma_misil', AL({ vol: 0.7 }))) warble(1000, 1500, 0.04, 0.16, 0.07); }
+  // Blanco fijado por tu buscador: tono alto y continuo, como el de un Sidewinder (suave, sin apartar el dron)
+  function lockTone() { if (!ok() || usr('alarma_fijado', { vol: 0.25, bus: alertBus })) return; tone('sine', 1800, 0, 0.035, 0.11, { atk: 0.004, bus: alertBus }); tone('sine', 1812, 0, 0.02, 0.11, { atk: 0.004, bus: alertBus }); }
+  function siren() {                                                                       // zafarrancho de un buque, a lo lejos
+    if (!ok() || usr('sirena', { vol: 0.6, rv: 0.6, lp: 3000 })) return;
+    for (let i = 0; i < 6; i++) tone('square', 880, 0, 0.03, 0.12, { delay: i * 0.25, atk: 0.003, rv: 0.5, lp: 2000 });
   }
-  function siren() {                      // alarma general de un buque, a lo lejos
+  // Avisos de cabina: altitud (dos pulsos graves), combustible (tono que baja), daños y precaución maestra ("dee-dle")
+  function altWarn() { if (!usr('alarma_altitud', AL({ vol: 0.7 }))) pips([[800, 0, 0.1], [800, 0.15, 0.1]], 0.07); }
+  function fuelWarn() { if (!usr('alarma_combustible', AL({ vol: 0.7 }))) pips([[1000, 0, 0.1], [700, 0.12, 0.14]], 0.06); }
+  function hpWarn() { if (!usr('alarma_danos', AL({ vol: 0.7 }))) warble(800, 1000, 0.06, 0.24, 0.06); }
+  function caution() { if (!usr('alarma_maestra', AL({ vol: 0.7 }))) { warble(800, 1000, 0.07, 0.28, 0.06); warble(800, 1000, 0.07, 0.28, 0.06, 0.5); } }
+  function masterCaution() { if (!usr('alarma_maestra', AL({ vol: 0.6 }))) warble(800, 1000, 0.07, 0.28, 0.06); }
+  // ---- RWR ----
+  // Lanzamiento SAM: trino largo y rápido de dos tonos
+  function samLaunch() { if (!usr('alarma_lanzamiento', AL({ vol: 0.75 }))) warble(1000, 1500, 0.04, 0.8, 0.07); }
+  // Nueva amenaza aérea (caza): tres "deedle" cortos
+  function fighterAlert() { if (!usr('alarma_caza', AL({ vol: 0.75 }))) for (let i = 0; i < 3; i++) warble(1200, 900, 0.035, 0.105, 0.065, i * 0.16); }
+  // Radar de tiro de un caza siguiéndote: pulso seco, más seguido cuanto más cerca
+  function ftrWarn(r = 0) { pips([[1250, 0, 0.08]], 0.07 + r * 0.02); }
+  // Un caza abre fuego: ráfaga de pulsos muy rápidos
+  function gunsAlert() { if (!ok()) return; for (let i = 0; i < 6; i++) sq(1250, i * 0.045, 0.03, 0.06); }
+  // Antiaéreo: tres pulsos graves
+  function flakWarn() { pips([[600, 0, 0.06], [600, 0.09, 0.06], [600, 0.18, 0.06]], 0.06); }
+  // Radar de búsqueda que te pinta: "dit… dit" grave / tono corto al salir
+  function detected(on = true) { if (on) pips([[900, 0, 0.07], [900, 0.35, 0.07]], 0.06); else pips([[1200, 0, 0.05]], 0.04); }
+  // Proyectil supersónico que pasa cerca: chasquido seco con paneo
+  function bulletSnap(pan = 0) { if (!ok()) return; noise(0.05, 'highpass', 6000, 2500, 0.35, { pan, rv: 0.05 }); tone('square', 2200, 600, 0.03, 0.04, { pan }); }
+  // Pasada a gran velocidad junto a algo (cresta de ola, buque): soplido que barre de delante a atrás
+  function passBy(pan = 0, k = 1, big = false) {
     if (!ok()) return;
-    if (usr('sirena', { vol: 0.6, rv: 0.6, lp: 3000 })) return;
-    for (let i = 0; i < 4; i++) {
-      tone('sawtooth', 480, 900, 0.07, 0.48, { delay: i * 0.52, atk: 0.05, lp: 1800, rv: 0.6 });
-      tone('square', 240, 450, 0.025, 0.48, { delay: i * 0.52, atk: 0.05, lp: 1200, rv: 0.6 });
-    }
+    const o = { q: 1.3, atk: 0.04, pan, bus: engBus, rv: big ? 0.2 : 0.05 };
+    noise(big ? 0.7 : 0.32, 'bandpass', big ? 3000 : 4200, big ? 250 : 900, (big ? 0.55 : 0.22) * k, o);
+    if (big) { noise(0.9, 'lowpass', 600, 60, 0.6 * k, { brown: true, atk: 0.06, pan, bus: engBus }); tone('sine', 120, 45, 0.25 * k, 0.6, { pan, bus: engBus }); }
   }
-  function altWarn() { if (!usr('alarma_altitud', { vol: 0.7 })) seq([[420, 0.09, 0], [420, 0.09, 0.13]], 'square', 0.07, { lp: 3000 }); }
-  function fuelWarn() { if (!usr('alarma_combustible', { vol: 0.7 })) seq([[660, 0.1, 0], [440, 0.14, 0.12]], 'triangle', 0.08); }
-  function hpWarn() { if (!usr('alarma_danos', { vol: 0.7 })) { tone('sawtooth', 880, 680, 0.05, 0.16, { lp: 3000 }); tone('square', 440, 340, 0.02, 0.16); } }
-  function caution() { if (!usr('alarma_maestra', { vol: 0.7 })) seq([[740, 0.14, 0], [587, 0.2, 0.16], [740, 0.14, 0.5], [587, 0.2, 0.66]], 'triangle', 0.11, { rv: 0.1 }); }
-  function masterCaution() { if (!usr('alarma_maestra', { vol: 0.6 })) seq([[1046, 0.11, 0], [1318, 0.11, 0.12], [1046, 0.11, 0.24]], 'triangle', 0.08, { rv: 0.1 }); }
+  // Ataque nuclear de apoyo: un pulso por segundo; los 3 últimos, trino
+  function nukeCount(n) { if (n <= 3) warble(1000, 1500, 0.04, 0.2, 0.07); else pips([[1000, 0, 0.08]], 0.06); }
+  function klaxon(n = 3) { for (let i = 0; i < n; i++) warble(800, 1000, 0.07, 0.28, 0.06, i * 0.45); }
   function radio() {
     if (!ok()) return;
     if (usr('radio', { vol: 0.7 })) return;
@@ -579,7 +658,9 @@ const Sfx = (() => {
     seq([[1250, 0.06, 0.25], [1250, 0.06, 0.36]], 'square', 0.06, { lp: 3500, hp: 400 });
     smp('bong', { vol: 0.3, rate: 1.3, delay: 0.5, hp: 500 });
   }
-  function seeker(r) { tone('sine', 1400 + r * 1100, 1400 + r * 1100, 0.05 + r * 0.04, 0.035, { atk: 0.002 }); }
+  function seeker(r) { tone('sine', 1400 + r * 1100, 1400 + r * 1100, (0.05 + r * 0.04) * 0.3, 0.035, { atk: 0.002, bus: alertBus }); }
+  // Fijado terminal: trino que sube y queda el tono de blanco fijado
+  function lockOn() { if (!ok()) return; seq([[1400, 0.05, 0], [1900, 0.05, 0.06], [2500, 0.1, 0.12]], 'square', 0.08, AL({ lp: 6000 })); }
   function boot() { seq([[880, 0.05, 0], [1320, 0.05, 0.09], [1760, 0.08, 0.18], [2640, 0.04, 0.32]], 'square', 0.05, { lp: 6000 }); }
   function armed() { seq([[1000, 0.07, 0], [1500, 0.07, 0.1], [1000, 0.07, 0.2], [1500, 0.12, 0.3]], 'square', 0.065, { lp: 6000 }); }
   function armTone() { tone('square', 1650, 1650, 0.045, 0.045, { lp: 6000, atk: 0.002 }); }
@@ -747,7 +828,7 @@ const Sfx = (() => {
     if (!ok()) return;
     nukeChargeStop(0.01);
     const t = now(), end = t + dur, bus = cineBus(), src = [];
-    duck(0.35, dur * 0.7);
+    duck(0.22, dur * 0.7);
     const out = ctx.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.5, t + 0.4);
     out.gain.exponentialRampToValueAtTime(1.5, end - 0.12); out.gain.linearRampToValueAtTime(0.0001, end - 0.01);   // vacío antes del destello
     const sat = shaper(2.5); out.connect(sat).connect(bus);
@@ -783,6 +864,25 @@ const Sfx = (() => {
       b.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = 3000; g.gain.value = rnd(0.15, 0.35);
       b.connect(f).connect(g).connect(bus); b.start(t + tt, rnd(0, 1), 0.004); src.push(b);
       tt += rnd(0.3, 1.2) * lerpN(0.25, 0.015, Math.sqrt(k));
+    }
+    // Más tensión: aviso maestro, sirena de alerta nuclear, cuenta atrás segundo a segundo y latido que se acelera
+    const at = (ty, f0, f1, v, st, len, dest = bus, lpf = 3000) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter(); o.type = ty; f.type = 'lowpass'; f.frequency.value = lpf;
+      o.frequency.setValueAtTime(f0, t + st); o.frequency.exponentialRampToValueAtTime(f1, t + st + len * 0.85);
+      g.gain.setValueAtTime(0.0001, t + st); g.gain.exponentialRampToValueAtTime(v, t + st + Math.min(0.04, len * 0.2)); g.gain.setValueAtTime(v, t + st + len * 0.8); g.gain.exponentialRampToValueAtTime(0.0001, t + st + len);
+      o.connect(f).connect(g).connect(dest); o.start(t + st); o.stop(t + st + len + 0.03); src.push(o);
+    };
+    for (const st of [0, 0.12, 0.24]) at('sine', 1200, 1200, 0.1, st, 0.08, bus, 9000);
+    for (let st = 0.5; st < dur - 0.25; st += lerpN(0.5, 0.11, st / dur)) at('sine', 2000, 2000, 0.05 + 0.05 * st / dur, st, 0.045, bus, 9000);   // pitidos cada vez más seguidos
+    for (let i = 0; i < Math.floor(dur); i++) {                                         // 5, 4, 3, 2, 1…
+      const st = i + 0.02, hi = i >= dur - 3;
+      at('sine', hi ? 1760 : 1320, hi ? 1760 : 1320, 0.12, st, hi ? 0.12 : 0.08, bus, 9000);
+      if (hi) at('sine', 1760, 1760, 0.12, st + 0.15, 0.08, bus, 9000);
+    }
+    for (let st = 0.2; st < dur - 0.2;) {                                                // latido: dos golpes graves
+      const k = st / dur;
+      at('sine', 70, 38, 0.45 + 0.3 * k, st, 0.16, out); at('sine', 64, 36, 0.32 + 0.25 * k, st + 0.2 - 0.08 * k, 0.14, out);
+      st += lerpN(0.95, 0.36, k);
     }
     nukeN = { out, src };
   }
@@ -880,7 +980,7 @@ const Sfx = (() => {
     return muted;
   }
 
-  return { init, setEngine, setDrone, impactApproach, shipBoom, nukeCharge, nukeChargeStop, setWind, setGun, setStatic, beep, explosion, hit, shield, flare, launchFar, splash, ui, tick, select, confirm, error,
+  return { init, setEngine, setDrone, lockOn, samLaunch, fighterAlert, ftrWarn, gunsAlert, flakWarn, detected, bulletSnap, passBy, nukeCount, klaxon, impactApproach, shipBoom, nukeCharge, nukeChargeStop, setWind, setGun, setStatic, beep, explosion, hit, shield, flare, launchFar, splash, ui, tick, select, confirm, error,
     open, toggle, glitch, drop, radio, siren, jet, rumble, thunder, nuke, lockTone, warn, toggleMute, ignition, press, clunk, split, boot, armed, armTone,
     caution, mfd, data, statTick, seeker, altWarn, fuelWarn, hpWarn, glitchChirp, handoff, boostOn, ability, abilityEnd,
     coin, buy, stamp, servo, tacStart, tacRelease, timeResume, whoosh, camSwitch, whistle, jetSpool, afterburner, scramjet, tvLock, warp, spool, spoolWhine,
