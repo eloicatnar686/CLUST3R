@@ -4828,7 +4828,6 @@ function updateAudio(dt) {
   U.uImp.value = im;
   // Señal analógica en 1ª persona: base constante + sucesos aleatorios (saltos de color, desgarros, pérdida de color)
   const fp = (state === 'play' || state === 'paused') && !settings.third && !TACX.cine && P.alive;
-  Sfx.setTV(fp && state === 'play' ? 1 : 0);
   U.uAnalog.value = lerp(U.uAnalog.value, fp ? 0.55 + 0.45 * clamp(nukeHold / NUKE_HOLD, 0, 1) : 0, k);
   if (fp && state === 'play') {
     ana.t -= dt;

@@ -18,7 +18,6 @@ antibuque contra flotas con defensas antiaéreas, cazas, portaaviones y batería
 - Mezcla con jerarquía: el dron manda, luego el motor y la velocidad, luego los efectos (que bajan al acercarte al blanco). Las alarmas van en su propio bus.
 - Sensación de velocidad: aire desgarrado con golpeteo, silbido aerodinámico, el mar rugiendo en vuelo rasante y pasadas junto a crestas de ola y buques.
 - Sin alarmas en vuelo salvo las de la nuclear (armado con E y ataque de apoyo): la cercanía al blanco y el peligro los cuenta el dron, que es el sonido principal y además sube de tono y de aire con la velocidad.
-- Primera persona con sonido de tele antigua: todo pasa por un altavoz pequeño y saturado, con temblor de volumen, zumbido de red, siseo y crepitar.
 - Nuclear con más tensión: aviso maestro, pitidos cada vez más seguidos, cuenta atrás por segundos y latido. En pantalla, un anillo de 5 sectores alrededor de la mira se completa.
 - Fijado terminal: a menos de 1,5 km el blanco se marca en rojo con una mirilla giratoria y "◆ FIJADO", sin pitidos.
 - Nuevos controles: **X** tonel evasivo (desplazamiento lateral, los CIWS y cazas fallan más y cada interceptor cercano tiene un 60 % de perderte; recarga 6 s) y **Z** (mantener) freno aerodinámico (62 % de velocidad, giros un 45 % más cerrados).
