@@ -1,0 +1,56 @@
+SONIDOS PROPIOS DE CLUST3R
+==========================
+
+Mete aquí tus archivos de sonido (.ogg, .mp3, .wav, .m4a, .flac u .opus) y después haz doble clic en
+empaquetar-sonidos.bat (en la carpeta del juego). Hay que volver a ejecutarlo cada vez que añadas,
+cambies o quites un archivo.
+
+El nombre del archivo dice para qué es (mayúsculas, tildes y espacios dan igual: "Señuelos.wav" vale
+como "senuelos"). Para tener variantes que salgan al azar, numéralas: explosion_1.ogg, explosion_2.ogg...
+Si una ranura no tiene archivo, el juego usa su sonido sintetizado de siempre.
+
+BUCLES (se repiten sin parar; que el archivo empiece y acabe sin corte)
+  motor_misil        Motor del misil en vuelo. Con sobreimpulso sube de tono.
+  dron               Zumbido de aproximación al blanco. Sube de tono y volumen al acercarte.
+  viento             Viento sobre el fuselaje (más fuerte con la velocidad).
+  ciws               Ráfaga del CIWS enemigo disparando.
+
+EXPLOSIONES E IMPACTOS
+  explosion          Explosión normal (impactos, cazas derribados, interceptores...).
+  explosion_grande   Explosiones grandes (buques, misiles pesados). Si falta, usa "explosion".
+  explosion_lejana   Explosiones a más de 1,5 km. Si falta, usa "explosion" filtrada por la distancia.
+  nuclear            Detonación nuclear.
+  impacto            Balas del CIWS impactando en tu misil.
+  escudo             Impacto sobre el escudo.
+  agua               Zambullida en el mar.
+  trueno             Trueno de tormenta.
+
+MISIL Y AVIONES
+  carga_misil        Carga del motor antes de la ignición (se ajusta a la duración de la carga).
+  ignicion           Ignición del misil.
+  suelta             Golpe del misil al soltarse de la bahía del avión.
+  senuelos           Lanzamiento de señuelos.
+  lanzamiento_sam    Lanzamiento de un misil SAM enemigo.
+  motor_avion        Arranque del motor del avión en la pista.
+  postcombustion     Encendido de la postcombustión al despegar.
+
+ALARMAS Y RADIO (sonidos cortos: el juego los repite a su ritmo)
+  alarma_misil       Misil entrante (se repite más rápido cuanto más cerca).
+  alarma_fijado      Tono de blanco fijado.
+  alarma_altitud     Altitud demasiado baja.
+  alarma_combustible Combustible bajo.
+  alarma_danos       Daños graves.
+  alarma_maestra     Aviso maestro de cabina.
+  sirena             Alarma general de un buque enemigo.
+  radio              Mensaje de radio de la torre.
+
+INTERFAZ
+  interfaz_click     Clic y selección en menús.
+  interfaz_ok        Confirmar.
+  interfaz_error     Error / no disponible.
+
+INTRO DEL LOGO
+  intro_misil        Misil acercándose al logo (dura unos 1,9 s).
+  intro_explosion    Explosión del logo. Si falta, usa "explosion_grande".
+
+Ojo con las licencias: usa sonidos propios o con licencia que te permita usarlos (por ejemplo CC0).

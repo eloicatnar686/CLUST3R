@@ -40,9 +40,11 @@
   /* ===== MENÚ PRINCIPAL ===== */
   #menu .panel { width:min(1180px, 96vw); padding:18px 24px; }
   .mhead { display:flex; align-items:flex-end; gap:22px; flex-wrap:wrap; }
-  #title { font-size:clamp(44px, 7vw, 84px); margin:0; letter-spacing:.14em; line-height:1; color:var(--g);
-    text-shadow: 4px 4px 0 #0b3a10, 0 0 18px rgba(124,255,107,.6); }
-  #title span { display:inline-block; animation: hop 2.2s ease-in-out infinite; animation-delay:calc(var(--i) * .14s); }
+  #title { font-family:'Bahnschrift','DIN Alternate','Arial Narrow',Impact,sans-serif; font-weight:700; font-stretch:condensed;
+    font-size:clamp(44px, 7vw, 84px); margin:0; letter-spacing:.22em; line-height:1; color:#d9ddd3;
+    text-shadow: 0 2px 0 #3a3f3a, 0 0 1px #000, 0 6px 18px rgba(0,0,0,.8); padding-bottom:6px;
+    border-bottom:3px solid #b8261c; }
+  #title .three { color:#d8321f; text-shadow:0 0 14px rgba(216,50,31,.55); }
   @keyframes hop { 0%,70%,100% { transform:none; } 78% { transform:translateY(-10px) rotate(-6deg) scale(1.08); } 86% { transform:translateY(2px) rotate(3deg) scaleY(.92); } }
   .mhead .sub { margin:0 0 10px; }
   .cols { display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap:20px; margin-top:12px; }
@@ -180,18 +182,44 @@
   /* ===== ARRANQUE ===== */
   #boot { background:#000; z-index:30; cursor:pointer; }
   .bootwrap { width:min(760px, 92vw); }
-  #bootText { margin:0 0 26px; font-family:inherit; font-size:clamp(12px, 1.6vw, 15px); line-height:1.7; min-height:12em;
-    color:var(--g); text-shadow:0 0 6px rgba(124,255,107,.6); white-space:pre-wrap; }
-  #bootLogo { font-size:clamp(60px, 14vw, 150px); letter-spacing:.2em; color:var(--g); opacity:0; line-height:1;
-    text-shadow: 5px 5px 0 #0b3a10, 0 0 26px rgba(124,255,107,.7); }
-  #bootLogo.show { animation: logoIn 1s steps(12) forwards; }
+  #bootFx { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; image-rendering:pixelated; z-index:2; }
+  .bootwrap { position:relative; z-index:1; }
+  #bootLogo { position:relative; display:inline-block; opacity:0; text-align:center; padding:18px 34px 16px; }
+  #bootLogo .lgTop, #bootLogo .lgSub { font-size:clamp(10px, 1.3vw, 13px); letter-spacing:.55em; color:#8d948a; text-shadow:none; }
+  #bootLogo .lgTop { margin-bottom:10px; }
+  #bootLogo .lgTop b { color:#d8321f; font-weight:normal; }
+  #bootLogo .lgMain { font-family:'Bahnschrift','DIN Alternate','Arial Narrow',Impact,sans-serif; font-weight:700; font-stretch:condensed;
+    font-size:clamp(64px, 13vw, 156px); letter-spacing:.2em; margin-right:-.2em; line-height:.9; color:#dfe3d9;
+    background:linear-gradient(to bottom, #f2f4ee 0%, #c9cec4 48%, #8f968c 52%, #b9beb3 100%); -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent; filter:drop-shadow(0 3px 0 #1a1d1a) drop-shadow(0 10px 22px rgba(0,0,0,.9)); }
+  #bootLogo .lgMain .three { background:linear-gradient(to bottom, #ff5a3c, #b01c12); -webkit-background-clip:text; background-clip:text; }
+  #bootLogo .lgBar { height:3px; margin:12px auto 10px; width:100%; background:linear-gradient(90deg, transparent, #b8261c 12%, #b8261c 88%, transparent); }
+  #bootLogo.show { animation: logoIn 1.1s cubic-bezier(.2,.7,.2,1) forwards; }
   @keyframes logoIn {
-    0% { opacity:0; transform:translateX(-30px) skewX(-25deg); clip-path:inset(0 100% 0 0); }
-    40% { opacity:1; transform:translateX(8px) skewX(8deg); clip-path:inset(0 30% 0 0); text-shadow:-6px 0 0 #ff5040, 6px 0 0 #3fa8ff; }
-    70% { transform:translateX(-3px); clip-path:inset(0 0 0 0); text-shadow:3px 0 0 #ff5040, -3px 0 0 #3fa8ff; }
-    100% { opacity:1; transform:none; clip-path:inset(0 0 0 0); }
+    0% { opacity:0; transform:scale(1.08); filter:blur(6px) brightness(2); }
+    100% { opacity:1; transform:none; filter:none; }
   }
-  .bootHint { margin-top:18px; font-size:12px; letter-spacing:.3em; color:var(--a); }
+  #bootLogo.hit { animation: logoHit 1.6s cubic-bezier(.2,.8,.2,1) forwards; opacity:1; }
+  @keyframes logoHit {
+    0% { transform:translate(0,0) scale(1.06); filter:brightness(4) contrast(2); }
+    10% { transform:translate(-14px, 8px) rotate(-.8deg); }
+    20% { transform:translate(12px, -6px) rotate(.6deg); filter:brightness(1.8) sepia(.6) hue-rotate(-30deg) saturate(3); }
+    35% { transform:translate(-7px, 4px); }
+    50% { transform:translate(4px, -2px); }
+    70% { transform:translate(-2px, 1px); filter:brightness(1.1); }
+    100% { transform:none; filter:none; }
+  }
+  .bootHint { margin-top:22px; font-size:12px; letter-spacing:.4em; color:#8d948a; opacity:0; transition:opacity .6s; }
+  .bootHint.ready { opacity:1; }
+  .bootBy { margin-top:14px; font-size:11px; letter-spacing:.5em; color:#e0321f; opacity:0; transition:opacity 1.2s;
+    text-shadow:0 0 4px rgba(255,60,40,.9), 0 0 12px rgba(255,40,20,.6), 0 0 26px rgba(255,30,10,.35); animation: byGlow 2.4s ease-in-out infinite; }
+  @keyframes byGlow { 50% { text-shadow:0 0 3px rgba(255,60,40,.7), 0 0 8px rgba(255,40,20,.4), 0 0 16px rgba(255,30,10,.2); color:#c82a1a; } }
+  /* Fundido a negro entre pantallas */
+  #fade { position:fixed; inset:0; background:#000; opacity:0; pointer-events:none; z-index:45; transition:opacity .45s ease; }
+  #fade.on { opacity:1; pointer-events:all; }
+  .bootBy.ready { opacity:1; }
+  #bootGate { position:absolute; left:0; right:0; bottom:46%; text-align:center; font-size:12px; letter-spacing:.45em; color:#8d948a; opacity:0; transition:opacity .4s; z-index:3; }
+  #bootGate.on { opacity:1; }
   @media (max-width:640px){ .grid { grid-template-columns:1fr; } }
   /* ===== MENÚ: la base aérea se ve en el centro ===== */
   #menu { background:linear-gradient(90deg, rgba(0,0,0,.72) 0%, rgba(0,0,0,.25) 32%, rgba(0,0,0,0) 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.25) 68%, rgba(0,0,0,.72) 100%); }
@@ -296,14 +324,22 @@
 <canvas id="game"></canvas>
 <canvas id="hud"></canvas>
 <div id="crt"></div>
+<div id="fade"></div>
 
 <!-- ARRANQUE -->
 <div id="boot" class="screen on">
-  <div class="bootwrap">
-    <pre id="bootText"></pre>
-    <div id="bootLogo">CLUST3R</div>
-    <div class="bootHint blink">PULSA CUALQUIER TECLA</div>
+  <canvas id="bootFx"></canvas>
+  <div class="bootwrap center">
+    <div id="bootLogo">
+      <div class="lgTop">MANDO DE ATAQUE NAVAL <b>·</b> USO RESTRINGIDO</div>
+      <div class="lgMain">CLUST<span class="three">3</span>R</div>
+      <div class="lgBar"></div>
+      <div class="lgSub">SISTEMA DE ATAQUE ANTIBUQUE · GUIADO TERMINAL</div>
+    </div>
+    <div class="bootHint" id="bootHint">PULSA CUALQUIER TECLA</div>
+    <div class="bootBy" id="bootBy">BY ELOI MORENO</div>
   </div>
+  <div id="bootGate"><span class="blink">▮</span> PULSA CUALQUIER TECLA PARA INICIAR</div>
 </div>
 
 <!-- MENÚ PRINCIPAL: dos columnas y, en medio, la base aérea con el caza esperando en pista -->
@@ -443,6 +479,7 @@
 
 <script src="lib/three.min.js"></script>
 <script src="js/sounds.js"></script>
+<script src="js/sonidos-propios.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/game.js"></script>
 </body>
