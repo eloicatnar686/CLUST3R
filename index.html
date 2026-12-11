@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MISIL — Ataque Antibuque</title>
-<meta name="claude:search" content="Juego 3D retro de misil antibuque guiado en primera o tercera persona contra flotas con cañones CIWS, misiles SAM, cazas enemigos, portaaviones y baterías costeras. Ocho misiones de campaña y modo infinito por oleadas, varios misiles por misión, cinco tipos de misil (incluido uno nuclear) con habilidades especiales, apoyo aéreo de precisión, bombardeo de alta cota y ataque nuclear, radar táctico en el HUD y ataque en picado desde gran altitud. Gráficos poligonales a baja resolución con tramado de color, menú animado con visor 3D del misil y sonidos CC0. Simulador arcade low-poly al estilo de las consolas de 32 bits.">
+<title>CLUST3R — Ataque Antibuque</title>
+<meta name="claude:search" content="CLUST3R: juego 3D retro de misil antibuque guiado en primera o tercera persona contra flotas con cañones CIWS, misiles SAM, cazas enemigos, portaaviones y baterías costeras. Ocho misiones de campaña y modo infinito por oleadas, varios misiles por misión, cinco tipos de misil (incluido uno nuclear) con habilidades especiales, apoyo aéreo de precisión, bombardeo de alta cota y ataque nuclear, radar táctico en el HUD y ataque en picado desde gran altitud. Gráficos poligonales a baja resolución con tramado de color, menú animado con visor 3D del misil y sonidos CC0. Simulador arcade low-poly al estilo de las consolas de 32 bits.">
 
 <style>
   :root { --g:#7cff6b; --g2:#3fa83a; --r:#ff5040; --a:#ffc640; --c:#7fe8ff; --bg:#020805; }
@@ -237,6 +237,11 @@
   .mod.locked { opacity:.45; border-style:dashed; }
   .mod.pop { animation: pop .5s cubic-bezier(.3,1.8,.5,1); }
   .mcard.shopit .cnt { color:var(--a); }
+  .mcard .cost { position:absolute; left:6px; top:4px; font-size:9px; color:#1a0d00; background:var(--a); padding:0 4px; letter-spacing:.05em; text-shadow:none; }
+  .mcard .cost.free { background:var(--g); color:#031a06; }
+  .mcard.poor .cost { background:var(--r); color:#fff; }
+  .mcard .ico { margin-top:8px; }
+  .rows .cr.spent span:last-child { color:var(--r); }
   .mcard.shopit .ico { color:var(--c); }
   /* ===== TIENDA ===== */
   #shop { z-index:25; background:radial-gradient(ellipse at center, rgba(4,20,30,.75) 0%, rgba(0,0,0,.92) 85%); }
@@ -296,7 +301,7 @@
 <div id="boot" class="screen on">
   <div class="bootwrap">
     <pre id="bootText"></pre>
-    <div id="bootLogo">MISIL</div>
+    <div id="bootLogo">CLUST3R</div>
     <div class="bootHint blink">PULSA CUALQUIER TECLA</div>
   </div>
 </div>
@@ -305,7 +310,7 @@
 <div id="menu" class="screen">
   <div class="panel mwrap">
     <div class="mhead">
-      <h1 id="title">MISIL</h1>
+      <h1 id="title">CLUST3R</h1>
       <div class="sub">ATAQUE ANTIBUQUE · GUIADO TERMINAL</div>
       <span class="sp"></span>
       <div class="crbadge" id="crBadgeMenu"><span class="lbl">CRÉDITOS</span><b id="crMenu">0</b><i>₵</i></div>
@@ -334,7 +339,7 @@
           <div class="vhint">ARRASTRA PARA GIRAR</div>
         </div>
         <div id="vStats"></div>
-        <div class="sect"><span>MISIL</span><span>TECLAS 1–7</span></div>
+        <div class="sect"><span>MISIL · COSTE POR LANZAMIENTO</span><span>TECLAS 1–9</span></div>
         <div class="mis" id="missileList"></div>
         <div id="abDesc"></div>
         <div class="sect"><span>MÓDULO TÁCTICO · [Q] EN VUELO</span><span>TECLA T</span></div>
@@ -376,7 +381,7 @@
     <div class="shead">
       <div>
         <h2 class="stitle">⚙ MEJORAS TÁCTICAS</h2>
-        <div class="sub">ARSENAL · 20 MEJORAS · SE CONSERVAN PARA SIEMPRE</div>
+        <div class="sub">ARSENAL · 25 MEJORAS · SE CONSERVAN PARA SIEMPRE</div>
       </div>
       <span class="sp"></span>
       <div class="crbadge big" id="crBadgeShop"><span class="lbl">CRÉDITOS</span><b id="crShop">0</b><i>₵</i></div>
@@ -402,7 +407,7 @@
     <div id="rmSup"></div>
     <div class="mods mini" id="rmMods"></div>
     <div class="rrow">
-      <span>PERFIL [H]: <b class="amber" id="rmProf"></b> · TECLAS 1–7 MISIL · [T] MÓDULO · <span id="rmCr"></span></span><span class="sp"></span>
+      <span>PERFIL [H]: <b class="amber" id="rmProf"></b> · TECLAS 1–9 MISIL · [T] MÓDULO · <span id="rmCr"></span></span><span class="sp"></span>
       <button class="btn" id="btnRearmMenu">MENÚ (Q)</button>
       <button class="launch small" id="btnRelaunch">▶ LANZAR (ENTER)</button>
     </div>

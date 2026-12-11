@@ -1,0 +1,75 @@
+# MISIL — Ataque Antibuque
+
+Juego 3D retro (low-poly, baja resolución con tramado) en primera o tercera persona: guías misiles
+antibuque contra flotas con defensas antiaéreas, cazas, portaaviones y baterías costeras.
+
+**Jugar:** doble clic en `index.html` (Chrome o Edge). No necesita servidor ni internet.
+
+## Estructura
+- `index.html` — página, menús (arranque, menú con hangar 3D, rearme, pausa, resultados) y estilos.
+- `js/game.js` — todo el juego: render, mar, buques, defensas, cazas, apoyo aéreo, nuclear, HUD, radar y menús.
+- `js/audio.js` — mezcla de muestras de sonido y síntesis WebAudio.
+- `js/sounds.js` — los sonidos en base64 (generado; así funcionan también desde file://).
+- `sounds/` — los mismos sonidos en .ogg y su licencia. Son de **Kenney.nl, licencia CC0** (dominio público).
+- `lib/three.min.js` — Three.js r159 (motor 3D), copia local.
+- Copias de versiones anteriores: `backup\v1` (antes de la 3ª persona) y `backup\v2` (antes de esta ampliación).
+
+## Modos
+- **Campaña:** 8 misiones (FRAGATA, DESTRUCTOR, CRUCERO, CORBETAS, BASE COSTERA, CONVOY, PORTAAVIONES, FLOTA). Cada una se desbloquea al superar la anterior.
+- **Infinito (∞):** oleadas de flotas generadas cada vez más duras. Empiezas con 3 misiles; cada oleada superada da +2 misiles y apoyo aéreo; cada 3 oleadas, un misil ATÓMICO; cada 5, un ataque nuclear. Se guarda la mejor oleada y puntuación.
+
+## Varios misiles por misión
+Cada misión tiene un **arsenal** (2 a 6 misiles). Los buques grandes aguantan varios impactos (destructor y crucero 2, portaaviones 3);
+un impacto en el puente de mando cuenta doble. Cuando un misil termina (impacto o derribo) aparece la pantalla de **rearme**:
+eliges el siguiente tipo de misil (1–5), el perfil de ataque (H) y lo lanzas (Enter). Cada impacto inutiliza el CIWS más cercano.
+
+## Tipos de misil (teclas 1–5; habilidad con E o clic central)
+| Misil | Rol | Habilidad |
+|---|---|---|
+| LANZA | Equilibrado | SOBREIMPULSO: 3 s a 520 m/s sin gastar combustible |
+| ESPECTRO | Sigilo | CAMUFLAJE: 4 s invisible al radar; los SAM se desenganchan |
+| MARTILLO | Pesado, doble daño | ESCUDO: 3 s absorbiendo todo el daño |
+| AGUJA | Precisión, triple daño en el puente | TIEMPO BALA: 4 s con el mundo al 30 % |
+| ATÓMICO | Nuclear (unidades limitadas, desde la misión 4) | DETONAR: arrasa todo en 900 m al impactar o al pulsar E |
+
+## Apoyo aéreo (teclas 1, 2 y 3 en vuelo)
+- **Precisión:** dos cazas aliados lanzan bombas guiadas contra los CIWS del blanco y le quitan 1 de vida.
+- **Alta cota:** un bombardero a 2.600 m suelta una ristra de bombas sobre la flota.
+- **Nuclear:** detonación sobre la flota a los 9 s; aléjate más de 1,4 km. La defensa SAM puede interceptar la ojiva (20 % por buque con SAM a flote).
+- Usar armas nucleares resta puntos y limita la nota a B.
+
+## Perfil de ataque (tecla H)
+- **Rasante:** te sueltan a 340 m; por debajo de 40 m el radar no te ve hasta 1,3 km.
+- **Alta cota:** te sueltan a 4.200 m; en picado ganas velocidad y los CIWS no pueden apuntar casi a la vertical (ángulo muerto).
+
+## Enemigos
+Corbetas, fragatas, destructores, cruceros, portaaviones (despegan cazas), baterías SAM en islas y cazas que te persiguen y disparan.
+
+## Secuencia de lanzamiento
+1. **Cabina** del avión lanzador: el piloto levanta la tapa de seguridad y **tú pulsas el botón** (Espacio o clic; si no, se pulsa solo a los 4 s).
+2. **Suelta:** la carcasa de crucero cae del soporte del ala.
+3. **Cámara lenta:** la carcasa se abre en dos como una concha mientras aparece la ficha del misil (estadísticas y habilidad).
+4. **Ignición:** destello, onda de choque y llamarada; el misil pasa junto a la cámara y se aleja antes de que la cámara lo alcance.
+- Enter salta la intro. En el 2º misil y siguientes se omite la cabina.
+- Copia de antes de esta intro: `backup\v3`. Antes de la carcasa realista y los pitidos: `backup\v4`.
+
+## Pitidos y avisos
+- Cabina: arranque de aviónica, chachara de datos, doble tono al armar, pitido de espera mientras no pulsas, triple pitido agudo al pulsar y aviso maestro tras el lanzamiento.
+- Ficha del misil: ráfaga de datos al descifrar el nombre y una nota por barra.
+- En vuelo (1ª persona): pitido del buscador que se acelera al acercarte al blanco, chachara de datos y chasquidos con las interferencias. En ambas cámaras: avisos de altitud (< 12 m), combustible bajo y daños graves.
+
+## Sensación de velocidad e interferencias
+- Estelas de velocidad, desenfoque radial en los bordes y campo de visión que se abre con la velocidad y el sobreimpulso.
+- Al volar a menos de 22 m el chorro levanta espuma del mar.
+- **En 1ª persona** la imagen llega por el enlace de vídeo del misil: hay ruido de fondo, desgarros, aberración cromática y ráfagas de interferencia. Empeoran con los daños, con los misiles que te persiguen, cuando te tienen fijado y en vuelo rasante. Arriba a la derecha se indica la calidad del ENLACE VÍDEO.
+
+## HUD
+- Radar táctico arriba a la derecha (rumbo arriba, 6 o 12 km): islas, buques (objetivos en ámbar), interceptores, cazas (rojo) y apoyo aliado (cian).
+- TAB cambia de blanco. C alterna 1ª/3ª persona.
+
+## Dónde tocar
+- Misiones: `LEVELS` (flota, arsenal, apoyos, dificultad de CIWS/SAM/cazas). Modo infinito: `makeWave()`.
+- Misiles: `MISSILES`. Buques: `SHIP_TYPES`, `buildShip()`, `buildCarrier()`, `buildSite()`.
+- Ambientaciones: `PALETTES` (día, atardecer, noche, alba, tormenta con relámpagos).
+- Para cambiar sonidos: sustituir los .ogg y regenerar `js/sounds.js` (el script que lo genera está fuera del proyecto; basta con poner cada archivo en base64 dentro de `window.SFX_DATA`).
+- Progreso y récords en localStorage (`misil_*`).

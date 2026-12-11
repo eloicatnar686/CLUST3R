@@ -198,13 +198,95 @@ const Sfx = (() => {
   function lockTone() { beep(1320, 0.05, 'square', 0.06); }
   function warn() { beep(980, 0.07, 'square', 0.13); }
 
-  // Ignición: golpe grave, chasquido y un rugido que crece
+  // Arranque del motor: RISER potente y luego el BOOM. Va por un bus propio («cine») con limitador, sin el
+  // compresor suave del resto, y mientras suena se atenúa todo lo demás para que destaque.
+  let riserN = null, cine = null;
+  function cineBus() {
+    if (cine) return cine;
+    cine = ctx.createGain(); cine.gain.value = 1;
+    const lim = ctx.createDynamicsCompressor();
+    lim.threshold.value = -3; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.2;
+    cine.connect(lim).connect(ctx.destination);
+    return cine;
+  }
+  function duck(level, at, rel) {            // baja el resto del juego y lo recupera después
+    const g = master.gain, t = now();
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(0.55 * level, t + at);
+    if (rel) g.setTargetAtTime(0.55, t + at + rel, 0.5);
+  }
+  function shaper(k) { const s = ctx.createWaveShaper(), cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) cv[i] = Math.tanh((i / 511.5 - 1) * k); s.curve = cv; return s; }
+  function riserStop(fade = 0.04) {
+    if (!riserN || !ctx) return;
+    const t = now();
+    riserN.out.gain.cancelScheduledValues(t); riserN.out.gain.setValueAtTime(riserN.out.gain.value, t); riserN.out.gain.linearRampToValueAtTime(0, t + fade);
+    for (const n of riserN.src) try { n.stop(t + fade + 0.02); } catch (e) {}
+    riserN = null;
+    duck(1, 0.3);
+  }
+  function riser(dur) {
+    if (!ok()) return;
+    riserStop(0.01);
+    const t = now(), end = t + dur, bus = cineBus();
+    duck(0.3, dur * 0.8);
+    const out = ctx.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(1.5, end - 0.14);
+    out.gain.linearRampToValueAtTime(0.0001, end - 0.02);                    // vacío justo antes del golpe
+    const am = ctx.createGain(); am.gain.value = 0.72;
+    out.connect(am).connect(shaper(3)).connect(bus);
+    const src = [];
+    const lfo = ctx.createOscillator(); lfo.frequency.setValueAtTime(5, t); lfo.frequency.exponentialRampToValueAtTime(46, end);
+    const lg = ctx.createGain(); lg.gain.value = 0.28; lfo.connect(lg).connect(am.gain); lfo.start(t); lfo.stop(end + 0.05); src.push(lfo);
+    // dos barridos de ruido (grave y agudo) que suben
+    for (const [f0, f1, q, v] of [[160, 6000, 2, 0.9], [900, 14000, 5, 0.5]]) {
+      const n = noiseSrc(); const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q;
+      bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, end);
+      const ng = ctx.createGain(); ng.gain.value = v; n.connect(bp).connect(ng).connect(out); n.start(t); n.stop(end + 0.05); src.push(n);
+    }
+    // turbina: sierras desafinadas con filtro resonante que se abre, cuadrada y subgrave
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 9;
+    lp.frequency.setValueAtTime(220, t); lp.frequency.exponentialRampToValueAtTime(8000, end); lp.connect(out);
+    for (const [f0, f1, v, ty, dest] of [[48, 600, 0.3, 'sawtooth', lp], [48.7, 609, 0.3, 'sawtooth', lp], [96, 1220, 0.16, 'sawtooth', lp],
+      [110, 2400, 0.1, 'square', lp], [30, 120, 0.9, 'sine', out], [60, 240, 0.35, 'triangle', out]]) {
+      const o = ctx.createOscillator(); o.type = ty; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, end);
+      const g = ctx.createGain(); g.gain.value = v; o.connect(g).connect(dest); o.start(t); o.stop(end + 0.05); src.push(o);
+    }
+    // aspiración final: ruido que se cierra de golpe (el «inhalar» antes del estallido)
+    const sk = noiseSrc(), sf = ctx.createBiquadFilter(); sf.type = 'highpass';
+    sf.frequency.setValueAtTime(800, end - 0.45); sf.frequency.exponentialRampToValueAtTime(9000, end - 0.03);
+    const sg = ctx.createGain(); sg.gain.setValueAtTime(0.0001, t); sg.gain.setValueAtTime(0.0001, end - 0.45); sg.gain.exponentialRampToValueAtTime(0.9, end - 0.05); sg.gain.linearRampToValueAtTime(0, end - 0.02);
+    sk.connect(sf).connect(sg).connect(bus); sk.start(t); sk.stop(end + 0.05); src.push(sk);
+    riserN = { out, src };
+  }
+  // Ignición: BOOM. Subgrave distorsionado que cae, capas de explosión graves, chasquido, crepitar de cohete y cola larga
   function ignition() {
-    play('boom1', 0.95, 0.5); play('low1', 1.0, 0.7); play('boom3', 0.55, 0.8, 0.06);
-    burst(2.4, 160, 3400, 0.9, 'lowpass', 1.4);
-    burst(0.5, 7000, 500, 0.6, 'bandpass', 0.8);
-    burst(3.2, 1500, 50, 0.55);
-    if (ok()) { beep(46, 1.5, 'sawtooth', 0.32, 30); beep(110, 0.9, 'square', 0.1, 220); }
+    if (riserN) { for (const n of riserN.src) try { n.stop(); } catch (e) {} riserN = null; }
+    if (!ok()) return;
+    const t = now(), bus = cineBus();
+    duck(0.35, 0.01, 1.6);
+    const layer = (name, vol, rate, delay = 0) => {
+      if (!buf[name]) return;
+      const s = ctx.createBufferSource(); s.buffer = buf[name]; s.playbackRate.value = rate;
+      const g = ctx.createGain(); g.gain.value = vol; s.connect(g).connect(bus); s.start(t + delay);
+    };
+    layer('boom1', 1.4, 0.42); layer('low1', 1.4, 0.55); layer('boom3', 1.0, 0.7, 0.03); layer('boom2', 0.9, 0.5, 0.08); layer('boom1', 0.5, 0.33, 0.22);
+    // golpe de subgrave (kick de 140 → 24 Hz) saturado
+    for (const [f0, f1, v, d] of [[150, 24, 1.8, 1.8], [75, 20, 1.2, 2.4]]) {
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d * 0.7);
+      const g = ctx.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(shaper(6)).connect(g).connect(bus); o.start(t); o.stop(t + d + 0.05);
+    }
+    const nb = (dur, type, f0, f1, v, q = 1, d = 0) => {
+      const n = noiseSrc(), f = ctx.createBiquadFilter(); f.type = type; f.Q.value = q;
+      f.frequency.setValueAtTime(f0, t + d); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + d + dur);
+      const g = ctx.createGain(); g.gain.setValueAtTime(v, t + d); g.gain.exponentialRampToValueAtTime(0.0001, t + d + dur);
+      n.connect(f).connect(g).connect(bus); n.start(t + d); n.stop(t + d + dur + 0.05);
+    };
+    nb(0.18, 'highpass', 6000, 2000, 1.4, 0.7);            // chasquido inicial
+    nb(0.9, 'bandpass', 5000, 400, 1.0, 0.8);              // desgarro
+    nb(3.6, 'lowpass', 2600, 60, 1.3, 0.9);                // estruendo que se aleja
+    nb(2.8, 'lowpass', 180, 3800, 0.9, 1.4, 0.1);          // rugido del motor que crece
+    for (let i = 0; i < 14; i++) nb(0.05, 'highpass', 3000 + Math.random() * 4000, 1500, 0.35 + Math.random() * 0.4, 1, 0.15 + Math.random() * 1.3);   // crepitar
+    beep(46, 1.8, 'sawtooth', 0.38, 30); beep(110, 0.9, 'square', 0.12, 220);
   }
   // Cabina: pulsador de lanzamiento, suelta del soporte y pernos explosivos de la carcasa
   // ---- Pitidos de cabina y de aviónica ----
@@ -278,11 +360,22 @@ const Sfx = (() => {
   }
   function timeResume() { if (!ok()) return; beep(140, 0.5, 'sine', 0.2, 600); burst(0.5, 300, 5000, 0.3, 'bandpass', 1); }
   function whoosh() { burst(0.5, 300, 3500, 0.35, 'bandpass', 1.4); }
+  // Corte a la cámara del buscador: estática digital, chasquido y pitidos de sincronización
+  function feedCut() {
+    if (!ok()) return;
+    glitch(); burst(0.4, 9000, 1500, 0.32, 'highpass', 0.7); burst(0.12, 300, 2000, 0.35, 'bandpass', 4);
+    beep(80, 0.12, 'square', 0.18, -40);
+    seq([[2200, 0.03, 0.08], [1400, 0.03, 0.14], [2600, 0.05, 0.26], [3200, 0.06, 0.36]], 'square', 0.06);
+  }
   function camSwitch() { burst(0.32, 500, 4200, 0.22, 'bandpass', 1.8); data(3, 0.025); }
   function whistle(dist = 500) { if (!ok()) return; beep(2400, 1.6, 'sine', 0.05 / (1 + dist / 1500), -1700); }
   function jetSpool() { if (!ok()) return; beep(300, 1.6, 'sawtooth', 0.05, 1500); beep(600, 1.6, 'triangle', 0.04, 2600); burst(1.6, 300, 2500, 0.25, 'bandpass', 2); }
   function afterburner() { play('boom1', 0.6, 0.4); play('low1', 0.9, 0.6); burst(2.8, 120, 1800, 0.7, 'lowpass', 1); burst(3, 2500, 300, 0.3, 'bandpass', 0.7); }
   function scramjet() { if (!ok()) return; play('boom3', 0.9, 1.4); burst(0.25, 9000, 1500, 0.7, 'highpass', 0.7); beep(110, 1.8, 'sawtooth', 0.2, 900); burst(2, 200, 4000, 0.4, 'bandpass', 1); }
+  function warp() { if (!ok()) return; beep(2400, 0.35, 'sine', 0.18, -2200); beep(300, 0.4, 'sawtooth', 0.12, 2400); burst(0.4, 9000, 600, 0.45, 'bandpass', 1.5); play('laser', 0.7, 1.6); }
+  // Arranque del motor en la suelta: pitidos cada vez más agudos y rápidos + zumbido creciente
+  function spool(k) { beep(500 + k * k * 3400, 0.03 + (1 - k) * 0.03, 'square', 0.1 + k * 0.12); }
+  function spoolWhine(dur) { riser(dur); }
   function tvLock() { seq([[2000, 0.04, 0], [2000, 0.04, 0.12], [2000, 0.04, 0.24], [2600, 0.2, 0.36]], 'square', 0.06); play('glitch', 0.4, 1.4); }
 
   function toggleMute() {
@@ -293,6 +386,6 @@ const Sfx = (() => {
 
   return { init, setEngine, setWind, setGun, setStatic, beep, explosion, hit, shield, flare, launchFar, splash, ui, tick, select, confirm, error,
            open, toggle, glitch, drop, radio, siren, jet, rumble, thunder, nuke, lockTone, warn, toggleMute, ignition, press, clunk, split, boot, armed, armTone, caution, mfd, data, statTick, seeker, altWarn, fuelWarn, hpWarn, glitchChirp, handoff, boostOn, ability, abilityEnd,
-           coin, buy, stamp, servo, tacStart, tacRelease, timeResume, whoosh, camSwitch, whistle, jetSpool, afterburner, scramjet, tvLock,
+           coin, buy, stamp, servo, tacStart, tacRelease, timeResume, whoosh, camSwitch, whistle, jetSpool, afterburner, scramjet, tvLock, warp, spool, spoolWhine, feedCut, riser, riserStop,
            get muted() { return muted; } };
 })();
